@@ -11,8 +11,12 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,
     unstubGlobals: true,
-    // Dates in the app are the phone's local dates. A zone far from UTC shows mix-ups.
-    env: { TZ: 'Pacific/Auckland' },
+    env: {
+      // Dates in the app are the phone's local dates. A zone far from UTC shows mix-ups.
+      TZ: 'Pacific/Auckland',
+      // Vercel builds with "production" set, and React leaves its test tools out of that version.
+      NODE_ENV: 'test',
+    },
     coverage: {
       provider: 'v8',
       include: COVERAGE_INCLUDE,

@@ -16,11 +16,12 @@ last_updated: 31-12-2026
 - **Sign-in:** `FakeAuthenticator` signs like a real passkey, so the server's checks run for real.
 - **Screens:** `renderScreen()` shows a screen with a real store and a server that takes everything. Find things the way a person does, by role and label.
 - **Time zone:** tests run in Auckland. A mix-up between UTC and the phone's day fails there.
+- **Test mode:** `vitest.config.mts` sets `NODE_ENV` to `test`. Vercel builds with `production`, where React has no `act` and every screen test would fail.
 - **Browser test:** `e2e/app.test.ts` drives the built app in a phone-sized Chromium: set up Face ID, log offline, open offline, sync, sign out, sign in. It needs an empty database.
 
 ## The pull request check
 
-`.github/workflows/check.yml` runs types, lint, unit tests, the browser test and `scripts/check-change.mjs`. The rules are in `scripts/lib/change-rules.mjs`:
+`.github/workflows/check.yml` runs types, lint, unit tests, the browser test and `scripts/check-change.mjs`. The browser test uses a build made with `npm run vercel-build` and Vercel's settings, so what passes here also builds there. The rules are in `scripts/lib/change-rules.mjs`:
 
 1. Code changed, so a test must have changed.
 2. No test may be switched off (`skip`, `only`, `todo`).

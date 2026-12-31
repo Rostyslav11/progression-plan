@@ -7,11 +7,12 @@ import type { SyncState } from '../syncer';
 import { readTheme, setTheme, THEMES, type Theme } from '../theme';
 import { Choice } from '../ui/choice';
 import type { AppPath } from '@/shared/paths';
-import { BandIcon, ChevronIcon, CloudIcon, DumbbellIcon, FileIcon, ListIcon, PhoneIcon, TodayIcon } from '../ui/icons';
+import { BandIcon, ChevronIcon, CloudIcon, DumbbellIcon, FileIcon, ListIcon, MoonIcon, PhoneIcon, TodayIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
 
 const LINKS: { to: AppPath; title: string; detail: string; Icon: typeof ListIcon }[] = [
   { to: '/plan', title: 'Your plan', detail: 'Days, exercises, sets and reps', Icon: TodayIcon },
+  { to: '/light', title: 'Light weeks', detail: 'Half the sets for a while', Icon: MoonIcon },
   { to: '/workouts', title: 'Past workouts', detail: 'Look back and correct', Icon: ListIcon },
   { to: '/machines', title: 'Your machines', detail: 'What your gym has, with your settings', Icon: DumbbellIcon },
   { to: '/bands', title: 'Your bands', detail: 'From light to strong', Icon: BandIcon },

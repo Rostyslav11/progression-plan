@@ -51,6 +51,16 @@ describe('the flag of an exercise', () => {
     expect(flagOf(press, [[0, kg(40, 8)], [7, kg(40, 7)], [14, kg(40, 7)]])).toEqual(['steady', 'Best 40 kg × 8']);
   });
 
+  it('leaves light days out, unless one was the best ever', () => {
+    const withLight = (light: LoggedSet[]) => {
+      const full = pastOf(press, [[0, kg(40, 8)], [7, kg(40, 8)]]);
+      const easy = [14, 21].flatMap((day) => pastOf(press, [[day, light]], { light: true }));
+      return standingOf([...easy.reverse(), ...full], press, exercises, []);
+    };
+    expect(withLight(kg(40, 4))).toMatchObject({ flag: 'steady', note: 'Same as your best' });
+    expect(withLight(kg(40, 10))).toMatchObject({ flag: 'up', set: { kg: 40, reps: 10 } });
+  });
+
   it('takes a whole rep, not a share, when there are only a few', () => {
     expect(flagOf(raises, [[0, reps(5)], [7, reps(4)], [14, reps(4)]])?.[0]).toBe('steady');
     expect(flagOf(raises, [[0, reps(5)], [7, reps(3)], [14, reps(3.5)]])?.[0]).toBe('down');

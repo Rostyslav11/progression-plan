@@ -75,6 +75,12 @@ describe('the plan next to what was done', () => {
     expect(planned(2)).toMatchObject({ lifts: 4 });
   });
 
+  it('takes what a day asks for when that is not simply its week', () => {
+    const goalOn = (_: unknown, weekday: number) => ({ sets: weekday === 1 ? 1 : 0, from: 5, to: 8 });
+    expect(plannedMuscleSets(plan, exercises, 1, goalOn).find((row) => row.muscle === 'chest')).toMatchObject({ lifts: 1, skills: 0 });
+    expect(setsOfWeek(sessions, plan, exercises, '2030-01-10', goalOn).planned).toBe(1);
+  });
+
   it('counts every set of the week once', () => {
     expect(setsOfWeek(sessions, plan, exercises, '2030-01-10')).toEqual({ done: 7, planned: 5 });
     expect(setsOfWeek(sessions, null, exercises, '2030-01-10')).toEqual({ done: 7, planned: 0 });

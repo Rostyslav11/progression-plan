@@ -243,3 +243,39 @@ it('still lists an exercise that is no longer known', async () => {
   });
   expect(screen.getByText('old one')).toBeTruthy();
 });
+
+describe('light days', () => {
+  const NO_PAIN = { elbows: 0, wrists: 0, shoulders: 0 };
+  /** The elbows hurt yesterday and the day before. */
+  const sore = async (store: Store) => {
+    for (const ago of [1, 2]) {
+      const day = addDays(today, -ago);
+      await store.save('session', day, { ...lastWeek(today), id: day, day, pain: { ...NO_PAIN, elbows: 1 } });
+    }
+  };
+
+  it('are offered when the elbows keep hurting, and stay away after "Not now"', async () => {
+    const { store } = await renderTrained(<TodayScreen />, '/', sore);
+    const offer = screen.getByRole('region', { name: 'Time for a light week?' });
+    expect(offer.textContent).toContain('Elbows hurt in two workouts in a row');
+    expect(within(offer).getByRole('link', { name: 'Choose days' }).getAttribute('href')).toBe('/light?areas=skills');
+    await userEvent.click(within(offer).getByRole('button', { name: 'Not now' }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Time for a light week?' })).toBeNull());
+    expect(store.list('light')).toEqual([{ from: today, days: 7, areas: ['skills'], answer: 'later' }]);
+  });
+
+  it('ask for half the sets at the same weight, and say so', async () => {
+    await renderTrained(<TodayScreen />, '/', (store) => store.save('light', 'light', { from: today, days: 1, areas: ['upper', 'legs'], answer: 'light' }));
+    expect(link(/Light for legs and upper body/).getAttribute('href')).toBe('/light');
+    // Without it, the last workout would ask for 42.5 kg and two sets.
+    expect(link(/Bench press/).textContent).toContain('40 kg1 × 5–8');
+    expect(link(/Planche hold/).textContent).toContain('2 × 6 s tuck');
+  });
+
+  it('look back without a way to change them', async () => {
+    const day = addDays(today, -1);
+    await renderTrained(<TodayScreen />, `/?day=${day}`, (store) => store.save('light', 'light', { from: day, days: 1, areas: ['skills', 'upper', 'legs'], answer: 'light' }));
+    expect(screen.getByText('Light day')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Light day/ })).toBeNull();
+  });
+});

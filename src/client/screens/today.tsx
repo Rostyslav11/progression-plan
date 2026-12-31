@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { AREA_ORDER, areaOf, AREAS } from '@/shared/areas';
 import { formatLong, isDay, type Day } from '@/shared/dates';
 import { hardSets, lastLike } from '@/shared/history';
 import { LEVELS } from '@/shared/levels';
+import { goalsInWeekOf, goalsOn, lightId, lightReasons, WEEK } from '@/shared/light';
 import { routeTo } from '@/shared/paths';
-import type { Entry, Exercise, Goal, Plan, PlanDay, Session } from '@/shared/records';
+import type { Entry, Exercise, Goal, Light, Plan, PlanDay, Session } from '@/shared/records';
 import { draftSet, likeOf, targetKg } from '@/shared/target';
-import { formatNumber } from '@/shared/text';
+import { formatNumber, listText } from '@/shared/text';
 import { setsOfWeek } from '@/shared/volume';
 import { goalText, setsText } from '@/shared/words';
 import {
@@ -33,7 +35,7 @@ import { navigate } from '../router';
 import { useRecords, useServices, useToday } from '../services';
 import { settingOf, takeOut, useDay, useTraining, useWorkout, type Training, type Workout } from '../training';
 import { ExerciseFigure } from '../ui/exercise-figure';
-import { CheckIcon, ChevronIcon, FileIcon, PhoneIcon, PlusIcon, ScaleIcon, TodayIcon } from '../ui/icons';
+import { CheckIcon, ChevronIcon, FileIcon, MoonIcon, PhoneIcon, PlusIcon, ScaleIcon, TodayIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
 import { SortList } from '../ui/sort-list';
 import { WeekStrip } from '../ui/week-strip';
@@ -54,6 +56,7 @@ export function TodayScreen() {
     <main className="screen">
       <Header day={day} today={today} plan={plan} estimated={session.estimated} />
       <WeekStrip day={day} today={today} training={training} />
+      {isToday && !editing && !hasSets(session) && <LightOffer today={today} training={training} />}
       {isEmpty ? (
         <NothingPlanned day={day} today={today} training={training} />
       ) : (
@@ -64,6 +67,7 @@ export function TodayScreen() {
               {editing ? 'Done' : 'Edit'}
             </button>
           </div>
+          {!editing && !session.finished && <LightNote day={day} today={today} training={training} session={session} />}
           {isFuture && !editing && <DoToday day={day} today={today} training={training} />}
           {editing ? <EditEntries workout={workout} training={training} /> : <Entries session={session} training={training} canLog={!isFuture} />}
           <ScreenLink to={routeTo('/swap', { day })} className="row link-row add-row">
@@ -155,9 +159,62 @@ function Entries({ session, training, canLog }: { session: Session; training: Tr
   );
 }
 
+/** Which parts of this workout are light, and the way to change that. */
+function LightNote({ day, today, training, session }: DayProps & { session: Session }) {
+  const parts = AREA_ORDER.filter((area) =>
+    session.entries.some((entry) => entry.light && areaOf(training.exercises.get(entry.exercise) ?? {}) === area),
+  );
+  if (parts.length === 0) return null;
+  const all = session.entries.every((entry) => entry.light);
+  const text = (
+    <>
+      <MoonIcon size={20} />
+      <span>
+        <b>{all ? 'Light day' : `Light for ${listText(parts.map((area) => AREAS[area])).toLowerCase()}`}</b>
+        <small>Same weights, fewer sets</small>
+      </span>
+    </>
+  );
+  if (day < today) return <div className="row light-note">{text}</div>;
+  return (
+    <ScreenLink to="/light" className="row link-row light-note">
+      {text}
+      <ChevronIcon size={20} />
+    </ScreenLink>
+  );
+}
+
+/** Offers a light week when something asks for one. The answer is always the person's. */
+function LightOffer({ today, training }: { today: Day; training: Training }) {
+  const { store } = useServices();
+  const reasons = useMemo(() => lightReasons({ ...training, today }), [training, today]);
+  if (reasons.length === 0) return null;
+  const areas = reasons.map(({ area }) => area);
+  const later: Light = { from: today, days: WEEK, areas, answer: 'later' };
+  return (
+    <section className="card light-offer" aria-labelledby="light-offer">
+      <h2 id="light-offer">Time for a light week?</h2>
+      {reasons.map(({ area, text }) => (
+        <p key={area}>
+          <b>{AREAS[area]}</b> {text}
+        </p>
+      ))}
+      <div>
+        <ScreenLink to={routeTo('/light', { areas: areas.join(',') })} className="button">
+          Choose days
+        </ScreenLink>
+        <button type="button" className="button quiet" onClick={() => void store.save('light', lightId(later), later)}>
+          Not now
+        </button>
+      </div>
+    </section>
+  );
+}
+
 /** How much of this week's work is done, and the way to see it by muscle. */
-function WeekSets({ training: { sessions, plan, exercises }, today }: { training: Training; today: Day }) {
-  const { done, planned } = setsOfWeek(sessions, plan, exercises, today);
+function WeekSets({ training, today }: { training: Training; today: Day }) {
+  const { sessions, plan, exercises } = training;
+  const { done, planned } = setsOfWeek(sessions, plan, exercises, today, goalsInWeekOf(training, today));
   if (done + planned === 0) return null;
   return (
     <ScreenLink to="/muscles" className="row link-row week-sets">
@@ -370,11 +427,11 @@ function NextUp(props: RowProps) {
 type DayProps = { day: Day; today: Day; training: Training };
 
 /** Starts one day of the plan today, whatever weekday it belongs to. */
-function useStart(today: Day, { plan, history, sessions }: Training) {
+function useStart(today: Day, { plan, history, sessions, exercises, answers }: Training) {
   const { store } = useServices();
   return async (planDay: PlanDay | null) => {
     const week = (plan && planWeek(plan, today)) ?? 1;
-    const session = newSession({ day: today, planDay, week, history, gym: currentGym(sessions) });
+    const session = newSession({ day: today, planDay, week, history, gym: currentGym(sessions), goalOf: goalsOn({ plan, answers, exercises, history }, today) });
     await store.update('session', today, () => session);
     navigate(planDay ? '/' : routeTo('/swap', { day: today }));
   };

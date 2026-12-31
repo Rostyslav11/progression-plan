@@ -44,6 +44,7 @@ export function summarize(
     const lastBest = last && bestOf(last.sets, exercise, bodyKgOn(last.session.day, weights));
     const lastText = lastBest ? setText(lastBest.set, exercise) : was;
     if (lastBest && score > lastBest.score * 1.0001) return [{ ...result, verdict: 'up', note: `Last time ${lastText}` }];
+    if (entry.light) return [{ ...result, verdict: 'same', note: `Light day, last time ${lastText}` }];
     if (lastBest && score < lastBest.score * 0.9999) return [{ ...result, verdict: 'down', note: `Last time ${lastText}` }];
     return [{ ...result, verdict: 'same', note: `Same as last time, record ${was}` }];
   });
@@ -57,7 +58,7 @@ export const before = (history: History, exercise: string, day: Day) =>
 export function nextSteps(results: readonly Result[]): string[] {
   return results.flatMap(({ entry, exercise, set }) => {
     const goal = entry.goal;
-    if (exercise.measure !== 'weight' || !goal || goal.sets === 0 || set.kg === undefined) return [];
+    if (exercise.measure !== 'weight' || !goal || goal.sets === 0 || set.kg === undefined || entry.light) return [];
     const kg = set.kg;
     const reached = hardSets(entry.sets).filter((item) => (item.kg ?? 0) >= kg && (item.reps ?? 0) >= goal.to).length;
     return reached >= goal.sets ? [`${exercise.name} goes up to ${formatNumber(kg + stepOf(exercise))} kg`] : [];

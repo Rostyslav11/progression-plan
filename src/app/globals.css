@@ -1714,6 +1714,55 @@ button.row {
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
+/* Light days */
+
+.light-note {
+  min-height: 52px;
+  margin-bottom: 6px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.light-offer {
+  display: grid;
+  gap: 8px;
+}
+
+.light-offer p b::after {
+  content: ':';
+}
+
+.light-offer > div {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.light-offer .button {
+  min-height: 52px;
+  padding: 0 8px;
+  font-size: 17px;
+}
+
+.light-list > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.light-list .row > span {
+  flex: 1;
+}
+
+.new-light {
+  display: grid;
+  gap: 12px;
+}
+
+.light-effect b {
+  display: block;
+}
+
 /* Where an exercise is heading */
 
 .progression {

@@ -53,6 +53,20 @@ describe('after the workout', () => {
   });
 });
 
+describe('a light day', () => {
+  const january = session('2030-01-01', press, [{ kg: 50, reps: 8 }]);
+
+  it('is never called worse, but a record still counts', () => {
+    expect(judge(session('2030-01-08', press, [{ kg: 50, reps: 5 }], { light: true }), january)).toBe('same: Light day, last time 50 kg × 8');
+    expect(judge(session('2030-01-08', press, [{ kg: 50, reps: 9 }], { light: true }), january)).toBe('record: New record, was 50 kg × 8');
+  });
+
+  it('adds no weight', () => {
+    const today = session('2030-01-08', press, [{ kg: 50, reps: 8 }, { kg: 50, reps: 8 }], { light: true });
+    expect(nextSteps(summarize(today, exercises, buildHistory([today]), []))).toEqual([]);
+  });
+});
+
 describe('next time', () => {
   const steps = (sets: LoggedSet[], more: Partial<Entry> = {}) => {
     const today = session('2030-01-08', press, sets, more);

@@ -10,7 +10,7 @@ import { goalInWeek, planItemFor } from './workout';
 /** Seconds that open the next level when no plan says how long to hold. */
 const READY_SECONDS = 10;
 /** A week with this share of the fullest one, or less, is meant to be light. */
-const LIGHT_SHARE = 0.65;
+export const LIGHT_SHARE = 0.65;
 
 const setsInWeek = (plan: Plan, week: number) =>
   plan.days.reduce((sum, day) => sum + day.items.reduce((all, item) => all + goalInWeek(item, week).sets, 0), 0);

@@ -29,7 +29,7 @@ export function DoneScreen() {
   const below = results.filter((item) => !isUp(item));
   const moves = results.flatMap(({ entry, exercise }) =>
     upsOf({ training, session, entry, exercise })
-      .ups.filter((up) => up.ready)
+      .ups.filter((up) => up.ready && !entry.light)
       .map((up) => `${exercise.name}, next step: ${up.next}`),
   );
   const steps = [...moves, ...nextSteps(results)];

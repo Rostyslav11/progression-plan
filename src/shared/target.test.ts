@@ -54,6 +54,11 @@ describe('today’s weight', () => {
     expect(targetKg(setting(lift, past)).up).toBe(false);
   });
 
+  it('keeps the weight on a light day, whatever the last one earned', () => {
+    const past = [day('2030-01-25', lift, [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }])];
+    expect(targetKg(setting(lift, past, { light: true }))).toEqual({ kg: 60, up: false });
+  });
+
   it('starts from the plan when there is no history, and is open without one', () => {
     expect(targetKg(setting(lift, [], { goal: { ...goal, kg: 40 } })).kg).toBe(40);
     expect(targetKg(setting(lift, [])).kg).toBeUndefined();

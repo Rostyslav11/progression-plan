@@ -30,6 +30,11 @@ export const ProgressIcon = (props: Props) => (
     <path d="M4 20V4M4 20h16M8 15l4-4 3 2 5-6" />
   </Icon>
 );
+export const MoonIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />
+  </Icon>
+);
 export const DotsIcon = (props: Props) => (
   <Icon {...props}>
     <path d="M5 12h.01M12 12h.01M19 12h.01" />

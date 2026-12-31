@@ -7,6 +7,7 @@ export const APP_PATHS = [
   '/machines',
   '/bands',
   '/plan',
+  '/light',
   '/done',
   '/workouts',
   '/progress',

@@ -65,8 +65,11 @@ describe('a change', () => {
   });
 
   it('fails when tests are switched off', () => {
-    const files = { 'src/shared/a.test.ts': [7, ["it.skip('later', () => {})", 'array.skip(1)']] };
-    expect(check(files).problems).toEqual(['src/shared/a.test.ts:7 switches tests off. Fix the test or take it out.']);
+    const lines = ["  it.skip('later', () => {})", 'test.describe.only("one", run)', 'array.skip(1)', `text = "it.skip('quoted')"`];
+    expect(check({ 'src/shared/a.test.ts': [7, lines] }).problems).toEqual([
+      'src/shared/a.test.ts:7 switches tests off. Fix the test or take it out.',
+      'src/shared/a.test.ts:8 switches tests off. Fix the test or take it out.',
+    ]);
   });
 
   it('asks nothing of docs, styles and pictures', () => {

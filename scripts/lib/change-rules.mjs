@@ -109,7 +109,7 @@ export function checkChange({ diff, changed, coverage, root, body }) {
   for (const [file, lines] of added) {
     if (!isTest(file)) continue;
     for (const { line, text } of lines) {
-      if (/\b(?:describe|it|test)\.(?:skip|only|todo|fixme)\b/.test(text)) {
+      if (/^\s*(?:describe|it|test)(?:\.\w+)*\.(?:skip|only|todo|fixme)\b/.test(text)) {
         problems.push(`${file}:${line} switches tests off. Fix the test or take it out.`);
       }
     }

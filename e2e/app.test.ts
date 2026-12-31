@@ -137,12 +137,17 @@ test('sign in, log offline, open offline, sync, and start fresh after signing ou
     await page.getByRole('button', { name: /^Pull-ups/ }).click();
     await button('Add it').click();
     await button('Sets: one more').click();
-    await page.goto('/plan?weekday=7');
+    await button('Back').click();
+    await expect(page.getByRole('link', { name: /^Pull-ups/ })).toContainText('3 × 5–8');
+    await page.reload();
     await expect(page.getByRole('link', { name: /^Pull-ups/ })).toContainText('3 × 5–8');
     await button('Remove Pull-ups').click();
     await button('Undo').click();
     await expect(page.getByRole('link', { name: /^Pull-ups/ })).toBeVisible();
-    await page.goto('/more');
+    await button('Back').click();
+    await page.getByRole('heading', { name: 'Your plan' }).waitFor();
+    await button('Back').click();
+    await expect(page.getByRole('heading', { name: 'More' })).toBeVisible();
   });
 
   await test.step('it reaches the server when the connection is back', async () => {

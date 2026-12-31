@@ -1,0 +1,10 @@
+{
+  "extraKnownMarketplaces": {
+    "rostyk-tools": {
+      "source": { "source": "github", "repo": "Rostyslav11/claude-marketplace" }
+    }
+  },
+  "enabledPlugins": {
+    "doc-system@rostyk-tools": true
+  }
+}

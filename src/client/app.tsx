@@ -1,0 +1,118 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { api, type Status } from './api';
+import { usePath } from './router';
+import { InstallScreen } from './screens/install';
+import { MoreScreen } from './screens/more';
+import { ProgressScreen } from './screens/progress';
+import { SignInScreen } from './screens/sign-in';
+import { TodayScreen } from './screens/today';
+import { ServicesContext, useSyncState, type Services } from './services';
+import { Store } from './store';
+import { Syncer } from './syncer';
+import { ScreenLink } from './ui/link';
+import { Tabs } from './ui/tabs';
+import { startUpdates, useUpdateReady } from './updates';
+
+type Phase =
+  | { at: 'loading' }
+  | { at: 'no-storage' }
+  | { at: 'sign-in'; services: Services; status: Status | null }
+  | { at: 'open'; services: Services };
+
+let opening: Promise<Services> | undefined;
+
+/** One store for the life of the page, even when React mounts twice in development. */
+function openServices(): Promise<Services> {
+  opening ??= (async () => {
+    const store = new Store();
+    await store.open();
+    return { store, syncer: new Syncer(store, api.sync) };
+  })();
+  return opening;
+}
+
+/**
+ * A phone that has signed in before opens straight away with what it has, connection or
+ * not. Only a new phone has to ask the server first.
+ */
+export async function findPhase(services: Services): Promise<Phase> {
+  if (services.store.opened) return { at: 'open', services };
+  const status = await api.status().catch(() => null);
+  if (!status?.signedIn) return { at: 'sign-in', services, status };
+  await services.store.markOpened();
+  return { at: 'open', services };
+}
+
+export function App() {
+  const path = usePath();
+  const [phase, setPhase] = useState<Phase>({ at: 'loading' });
+
+  const boot = useCallback(() => {
+    openServices()
+      .then(findPhase)
+      .then(setPhase, (error) => {
+        console.error('The phone database did not open', error);
+        setPhase({ at: 'no-storage' });
+      });
+  }, []);
+
+  useEffect(boot, [boot]);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) return startUpdates(navigator.serviceWorker);
+  }, []);
+
+  if (phase.at === 'loading') return <main className="screen" aria-busy="true" />;
+  if (path === '/install') return <InstallScreen />;
+  if (phase.at === 'no-storage') {
+    return (
+      <main className="screen tall">
+        <h1>This browser cannot keep data</h1>
+        <p>The app stores your training on the phone. Private windows block that. Open it in a normal window.</p>
+      </main>
+    );
+  }
+  if (phase.at === 'sign-in') {
+    const { services, status } = phase;
+    const onSignedIn = () => void services.store.markOpened().then(() => setPhase({ at: 'open', services }));
+    return <SignInScreen key={String(status?.hasPasskey)} status={status} onSignedIn={onSignedIn} onRetry={boot} />;
+  }
+  return (
+    <ServicesContext value={phase.services}>
+      <Opened services={phase.services} />
+    </ServicesContext>
+  );
+}
+
+function Opened({ services }: { services: Services }) {
+  const path = usePath();
+  const updateReady = useUpdateReady();
+  const { problem } = useSyncState();
+
+  useEffect(() => services.syncer.start(), [services]);
+  useEffect(() => {
+    // Asks the browser not to clear the phone's copy when space runs low.
+    void navigator.storage?.persist?.();
+  }, []);
+
+  return (
+    <>
+      {updateReady && (
+        <button type="button" className="banner" onClick={() => window.location.reload()}>
+          <b>New version ready</b> Tap to open it
+        </button>
+      )}
+      {problem === 'signed_out' && path !== '/more' && (
+        <ScreenLink to="/more" className="banner">
+          <b>You are signed out</b> You can keep logging. Sign in to sync
+        </ScreenLink>
+      )}
+      {path === '/' && <TodayScreen />}
+      {path === '/progress' && <ProgressScreen />}
+      {path === '/more' && <MoreScreen />}
+      <Tabs current={path} />
+    </>
+  );
+}

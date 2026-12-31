@@ -1,0 +1,59 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+/** Gives the browser a passkey device that says yes, as Face ID would. */
+async function addFaceId(context: BrowserContext, page: Page) {
+  const session = await context.newCDPSession(page);
+  await session.send('WebAuthn.enable');
+  await session.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+}
+
+const weightBox = (page: Page) => page.getByRole('textbox', { name: 'Weight in kilograms' });
+const synced = (page: Page) => page.getByText('Everything is saved.');
+
+test('sign in, log offline, open offline, sync, and start fresh after signing out', async ({ context, page }) => {
+  await addFaceId(context, page);
+
+  await test.step('the owner sets up Face ID with the code', async () => {
+    await page.goto('/');
+    await page.getByLabel('Setup code').fill('not-the-right-code');
+    await page.getByRole('button', { name: 'Set up Face ID' }).click();
+    await expect(page.getByText('That is not the setup code.')).toBeVisible();
+    await page.getByLabel('Setup code').fill('only-for-these-tests');
+    await page.getByRole('button', { name: 'Set up Face ID' }).click();
+    await expect(page.getByRole('link', { name: 'Weigh in' })).toBeVisible();
+    await page.evaluate(() => navigator.serviceWorker.ready);
+  });
+
+  await test.step('a weight logged without a connection stays on the phone', async () => {
+    await context.setOffline(true);
+    await page.getByRole('link', { name: 'Weigh in' }).click();
+    await weightBox(page).fill('71,2');
+    await page.getByRole('button', { name: 'Save weight' }).click();
+    await expect(page.getByText(/^Saved for/)).toBeVisible();
+    await page.goto('/progress');
+    await expect(weightBox(page)).toHaveValue('71.2');
+    await page.getByRole('link', { name: 'More' }).click();
+    await expect(page.getByText('1 entry only on this phone. No connection.')).toBeVisible();
+  });
+
+  await test.step('it reaches the server when the connection is back', async () => {
+    await context.setOffline(false);
+    await page.getByRole('button', { name: 'Sync now' }).click();
+    await expect(synced(page)).toBeVisible();
+  });
+
+  await test.step('signing out empties the phone, signing in brings it all back', async () => {
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('button', { name: 'Sign in with Face ID' }).click();
+    await expect(page.getByRole('link', { name: '71.2 kg' })).toBeVisible();
+  });
+});

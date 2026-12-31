@@ -11,10 +11,13 @@ import {
   currentGym,
   doLater,
   entryState,
+  hasOwnOrder,
   hasSets,
   isInPlan,
+  moveEntry,
   newSession,
   nextEntry,
+  orderInPlan,
   planDayOn,
   planWeek,
   removeEntry,
@@ -163,6 +166,23 @@ describe('leaving the plan', () => {
   it('moves an exercise to the end, or takes it off', () => {
     expect(ids(doLater(start(2), 'hold'))).toEqual(['press', 'fly', 'hold']);
     expect(ids(removeEntry(start(2), 'press'))).toEqual(['hold', 'fly']);
+  });
+
+  it('gives the plan the order of a workout, around what was only in one of them', () => {
+    const session = start();
+    expect(hasOwnOrder(plan, session)).toBe(false);
+    expect(hasOwnOrder(null, session)).toBe(false);
+    // Fly rests this week, so it is not in the workout and keeps its place.
+    const changed = moveEntry(addExercise(session, curl, none), 'press', 0);
+    expect(ids(changed)).toEqual(['press', 'hold', 'curl']);
+    expect(hasOwnOrder(plan, changed)).toBe(true);
+    const next = orderInPlan(plan, changed, '2030-01-07');
+    expect(next.days[0]!.items.map((item) => item.exercise)).toEqual(['press', 'hold', 'fly']);
+    expect(next.days.slice(1)).toEqual(plan.days.slice(1));
+    expect(next.changes).toEqual([{ day: '2030-01-07', text: 'New order on Monday' }]);
+    expect(hasOwnOrder(next, changed)).toBe(false);
+    expect(orderInPlan(next, changed, '2030-01-07')).toBe(next);
+    expect(moveEntry(session, 'gone', 0)).toBe(session);
   });
 
   it('swaps in place with the same sets and reps', () => {

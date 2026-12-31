@@ -10,15 +10,19 @@ import { goalText, setsText } from '@/shared/words';
 import {
   currentGym,
   entryState,
+  hasOwnOrder,
   hasSets,
   isInPlan,
+  moveEntry,
   newSession,
   nextEntry,
+  orderInPlan,
   planDayOn,
   planWeek,
   putBack,
   removeFromPlan,
   sessionOn,
+  WEEKDAYS,
   weekdayOf,
 } from '@/shared/workout';
 import { useInstalled } from '../install';
@@ -29,9 +33,8 @@ import { settingOf, takeOut, useDay, useTraining, useWorkout, type Training, typ
 import { HandstandFigure, MiniFigure } from '../ui/figure';
 import { CheckIcon, ChevronIcon, FileIcon, PhoneIcon, PlusIcon, ScaleIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
+import { SortList } from '../ui/sort-list';
 import { WeekStrip } from '../ui/week-strip';
-
-const WEEKDAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export function TodayScreen() {
   const today = useToday();
@@ -151,27 +154,51 @@ function Entries({ session, training, canLog }: { session: Session; training: Tr
 
 type EditProps = { workout: Workout; training: Training };
 
-/** The same list, with a way to take each exercise out. */
+/** The same list, to put in another order or take exercises out. */
 function EditEntries({ workout, training }: EditProps) {
+  const { store } = useServices();
+  const today = useToday();
+  const { session, update } = workout;
+  const { plan } = training;
+  const weekday = WEEKDAYS[weekdayOf(session.day)];
+  const [isKept, setIsKept] = useState(false);
+  const isOwn = hasOwnOrder(plan, session);
+
+  const items = session.entries.map((entry) => {
+    const exercise = training.exercises.get(entry.exercise);
+    const name = exercise?.name ?? entry.exercise.replaceAll('-', ' ');
+    const logged = hardSets(entry.sets).length > 0 && exercise ? setsText(hardSets(entry.sets), exercise) : '';
+    return {
+      id: entry.id,
+      name,
+      content: (
+        <>
+          <span>
+            <b>{name}</b>
+            <small>{logged || (entry.goal && exercise && goalText(entry.goal, exercise)) || 'No sets yet'}</small>
+          </span>
+          <button type="button" className="chip" aria-label={`Remove ${name}`} onClick={() => void takeOut(workout, entry, name).then(offerUndo)}>
+            Remove
+          </button>
+        </>
+      ),
+    };
+  });
+
   return (
-    <ul className="entries-list">
-      {workout.session.entries.map((entry) => {
-        const exercise = training.exercises.get(entry.exercise);
-        const name = exercise?.name ?? entry.exercise.replaceAll('-', ' ');
-        const logged = hardSets(entry.sets).length > 0 && exercise ? setsText(hardSets(entry.sets), exercise) : '';
-        return (
-          <li key={entry.id} className="row">
-            <span>
-              <b>{name}</b>
-              <small>{logged || (entry.goal && exercise && goalText(entry.goal, exercise)) || 'No sets yet'}</small>
-            </span>
-            <button type="button" className="chip" aria-label={`Remove ${name}`} onClick={() => void takeOut(workout, entry, name).then(offerUndo)}>
-              Remove
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <SortList items={items} onMove={(id, to) => update((current) => moveEntry(current, id, to))} />
+      {plan && isOwn && (
+        <button
+          type="button"
+          className="text-button keep-order"
+          onClick={() => void store.update('plan', 'app', (latest) => orderInPlan(latest ?? plan, session, today)).then(() => setIsKept(true))}
+        >
+          Use this order every {weekday}
+        </button>
+      )}
+      {isKept && !isOwn && <p className="note soft">Every {weekday} has this order now.</p>}
+    </>
   );
 }
 

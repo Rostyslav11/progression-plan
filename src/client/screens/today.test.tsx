@@ -118,6 +118,39 @@ describe('changing the list', () => {
   const button = (name: string | RegExp) => screen.getByRole('button', { name });
   const names = (store: Store, day = today) => store.get('session', day)?.entries.map((entry) => entry.exercise);
 
+  it('puts the exercises in another order for that day, and on request for every week', async () => {
+    const weekday = formatLong(today).split(' ')[0]!;
+    const { store } = await renderTrained(<TodayScreen />);
+    const planned = (day: number) => store.get('plan', 'app')!.days[day]!.items.map((item) => item.exercise);
+    const before = planned(0);
+    await userEvent.click(button('Edit'));
+    expect(screen.queryByRole('button', { name: /^Use this order/ })).toBeNull();
+    fireEvent.keyDown(button('Move Bench press'), { key: 'ArrowUp' });
+    await waitFor(() => expect(names(store)).toEqual(['planche-hold', 'bench-press', 'lever-raises', 'leg-press']));
+    expect(store.get('plan', 'app')!.days.map((_, index) => planned(index))).toEqual(Array(7).fill(before));
+    await userEvent.click(button(`Use this order every ${weekday}`));
+    expect(await screen.findByText(`Every ${weekday} has this order now.`)).toBeTruthy();
+    const orders = store.get('plan', 'app')!.days.map((_, index) => planned(index).join());
+    expect(orders.filter((order) => order === 'planche-hold,bench-press,lever-raises,leg-press')).toHaveLength(1);
+    await userEvent.click(button('Done'));
+    expect(screen.getAllByRole('link', { name: /Planche|Bench|raises|Leg press/ }).map((item) => item.getAttribute('href')?.split('entry=')[1])).toEqual([
+      'planche-hold',
+      'bench-press',
+      'lever-raises',
+      'leg-press',
+    ]);
+  });
+
+  it('leaves past workouts and the plan as they were', async () => {
+    const day = addDays(today, -7);
+    const { store } = await renderTrained(<TodayScreen />, `/?day=${day}`);
+    await userEvent.click(button('Edit'));
+    fireEvent.keyDown(button('Move Leg press'), { key: 'ArrowUp' });
+    await waitFor(() => expect(names(store, day)).toEqual(['planche-hold', 'lever-raises', 'leg-press', 'bench-press']));
+    expect(store.get('session', day)?.entries[2]?.sets).toEqual([{ kg: 90, reps: 9 }]);
+    expect(names(store)).toBeUndefined();
+  });
+
   it('takes out an exercise with its sets, and puts both back', async () => {
     const { store } = await renderTrained(<TodayScreen />, '/', async (store) => {
       await store.save('session', today, { ...lastWeek(today), id: today, day: today });

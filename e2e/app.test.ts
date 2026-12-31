@@ -109,6 +109,24 @@ test('sign in, log offline, open offline, sync, and start fresh after signing ou
     await button('Done').click();
     await expect(page.getByRole('link', { name: /Bench press/ })).toContainText('6 and 6');
     await expect(page.getByRole('link', { name: /Pull-ups/ })).toHaveCount(0);
+  });
+
+  await test.step('a finger puts the exercises in another order', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const order = () => page.locator('.sort-list li b').allTextContents();
+    await button('Edit').click();
+    expect(await order()).toEqual(['Planche hold', 'Front lever raises', 'Bench press', 'Leg press']);
+    const from = (await button('Move Bench press').boundingBox())!;
+    const to = (await button('Move Planche hold').boundingBox())!;
+    const x = from.x + from.width / 2;
+    await page.mouse.move(x, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, to.y + to.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(order).toEqual(['Bench press', 'Planche hold', 'Front lever raises', 'Leg press']);
+    await button('Done').click();
+    await page.reload();
+    await expect(page.locator('.entries-list b').first()).toHaveText('Bench press');
     await page.getByRole('link', { name: 'More' }).click();
   });
 

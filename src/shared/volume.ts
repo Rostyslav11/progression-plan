@@ -2,6 +2,7 @@ import { addDays, type Day } from './dates';
 import { hardSets } from './history';
 import { MUSCLES, type Muscle } from './muscles';
 import type { Exercise, Plan, Session } from './records';
+import { formatNumber } from './text';
 import { goalInWeek, planWeek, weekAround } from './workout';
 
 export type MuscleSets = {
@@ -16,6 +17,9 @@ export type MuscleSets = {
 type Exercises = ReadonlyMap<string, Exercise>;
 /** How many hard sets of each exercise. */
 type Counts = Map<Exercise, number>;
+
+/** To the nearest half set. */
+export const half = (sets: number): string => formatNumber(Math.round(sets * 2) / 2);
 
 const MUSCLE_ORDER = Object.keys(MUSCLES) as Muscle[];
 
@@ -69,11 +73,8 @@ function perMuscle(counts: Counts, weeks = 1): MuscleSets[] {
 export const muscleSets = (sessions: readonly Session[], exercises: Exercises, from: Day, to: Day, weeks = 1): MuscleSets[] =>
   perMuscle(doneSets(sessions, exercises, from, to), weeks);
 
-/** What the plan asks of each muscle in the week around a day. Null before the plan begins. */
-export function plannedMuscleSets(plan: Plan, exercises: Exercises, day: Day): MuscleSets[] | null {
-  const week = planWeek(plan, day);
-  return week === null ? null : perMuscle(plannedSets(plan, exercises, week));
-}
+/** What the plan asks of each muscle in one of its weeks. */
+export const plannedMuscleSets = (plan: Plan, exercises: Exercises, week: number): MuscleSets[] => perMuscle(plannedSets(plan, exercises, week));
 
 export type WeekSets = { monday: Day; sets: Record<Muscle, number> };
 

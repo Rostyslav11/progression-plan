@@ -127,7 +127,22 @@ test('sign in, log offline, open offline, sync, and start fresh after signing ou
     await button('Done').click();
     await page.reload();
     await expect(page.locator('.entries-list b').first()).toHaveText('Bench press');
-    await page.getByRole('link', { name: 'More' }).click();
+  });
+
+  await test.step('the plan can be changed for the weeks to come', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await page.goto('/plan');
+    await page.getByRole('link', { name: /^Sunday/ }).click();
+    await page.getByRole('link', { name: 'Add an exercise' }).click();
+    await page.getByRole('button', { name: /^Pull-ups/ }).click();
+    await button('Add it').click();
+    await button('Sets: one more').click();
+    await page.goto('/plan?weekday=7');
+    await expect(page.getByRole('link', { name: /^Pull-ups/ })).toContainText('3 × 5–8');
+    await button('Remove Pull-ups').click();
+    await button('Undo').click();
+    await expect(page.getByRole('link', { name: /^Pull-ups/ })).toBeVisible();
+    await page.goto('/more');
   });
 
   await test.step('it reaches the server when the connection is back', async () => {

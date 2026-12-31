@@ -1,25 +1,19 @@
 import { useState } from 'react';
 import { routeTo } from '@/shared/paths';
 import type { Exercise, Session } from '@/shared/records';
-import { freeSlug, matches, toSlug } from '@/shared/text';
-import { goalText, setsText } from '@/shared/words';
+import { goalText } from '@/shared/words';
 import { addExercise, alternatives, doLater, isInPlan, skipEntry, swapExercise, swapInPlan, weekdayOf } from '@/shared/workout';
 import { navigate, useQuery } from '../router';
 import { useServices, useToday } from '../services';
 import { useDay, useTraining, useWorkout, type Training } from '../training';
 import { Choice } from '../ui/choice';
-import { CheckIcon, PlusIcon, SearchIcon, SkipIcon, TimerIcon } from '../ui/icons';
+import { ExerciseSearch, PickRow } from '../ui/exercise-search';
+import { PlusIcon, SearchIcon, SkipIcon, TimerIcon } from '../ui/icons';
 import { ScreenHead } from '../ui/screen-head';
 
 const SCOPES = [
   { value: 'today', label: 'Today only' },
   { value: 'always', label: 'From now on' },
-] as const;
-
-const COUNTED = [
-  { value: 'weight', label: 'Weight' },
-  { value: 'reps', label: 'Reps' },
-  { value: 'hold', label: 'Seconds' },
 ] as const;
 
 /** Swap, skip or put off one exercise. Without one in the address, this adds an exercise. */
@@ -94,7 +88,7 @@ export function SwapScreen() {
           </button>
         </div>
       )}
-      {searching && <Search training={training} picked={picked} onPick={setPicked} />}
+      {searching && <ExerciseSearch training={training} picked={picked} onPick={setPicked} />}
       {!adding && entry && !picked && (
         <div className="three">
           <button type="button" onClick={() => void apply((latest) => skipEntry(latest, entry.id))}>
@@ -143,74 +137,3 @@ export function SwapScreen() {
 const isUnused = ({ id }: Exercise, { sessions, plan }: Training) =>
   !sessions.some((session) => session.entries.some((entry) => entry.exercise === id)) &&
   !plan?.days.some((item) => item.items.some((planned) => planned.exercise === id));
-
-type PickProps = { exercise: Exercise; training: Training; isPicked: boolean; onPick: (exercise: Exercise) => void };
-
-function PickRow({ exercise, training, isPicked, onPick }: PickProps) {
-  const last = training.history.get(exercise.id)?.[0];
-  return (
-    <button type="button" className="pick" aria-pressed={isPicked} onClick={() => onPick(exercise)}>
-      <span>
-        <b>{exercise.name}</b>
-        <small>{last ? `Last time ${setsText(last.sets, exercise, Infinity)}` : 'Not logged yet'}</small>
-      </span>
-      <i aria-hidden="true">{isPicked && <CheckIcon size={18} weight={3} />}</i>
-    </button>
-  );
-}
-
-function Search({ training, picked, onPick }: { training: Training; picked: Exercise | null; onPick: (exercise: Exercise) => void }) {
-  const [text, setText] = useState('');
-  const { exercises, history } = training;
-  const lastDay = (item: Exercise) => history.get(item.id)?.[0]?.session.day ?? '';
-  const found = [...exercises.values()]
-    .filter((item) => matches(item.name, text))
-    .sort((a, b) => lastDay(b).localeCompare(lastDay(a)) || a.name.localeCompare(b.name));
-  const name = text.trim();
-  const isNew = name.length > 1 && !found.some((item) => item.name.toLowerCase() === name.toLowerCase());
-  return (
-    <div className="stack">
-      <label className="search">
-        <SearchIcon size={20} />
-        <input type="search" aria-label="Search exercises" placeholder="Search exercises" value={text} onChange={(event) => setText(event.target.value)} />
-      </label>
-      {found.map((item) => (
-        <PickRow key={item.id} exercise={item} training={training} isPicked={picked?.id === item.id} onPick={onPick} />
-      ))}
-      {isNew && <NewExercise key={name} name={name} taken={[...exercises.keys()]} onMade={onPick} />}
-    </div>
-  );
-}
-
-function NewExercise({ name, taken, onMade }: { name: string; taken: string[]; onMade: (exercise: Exercise) => void }) {
-  const { store } = useServices();
-  const [measure, setMeasure] = useState<Exercise['measure']>('weight');
-  const [withBody, setWithBody] = useState(false);
-
-  async function make() {
-    const exercise: Exercise = {
-      id: freeSlug(toSlug(name), taken),
-      name,
-      measure,
-      ...(measure === 'weight' && withBody && { bodyweight: true }),
-    };
-    await store.save('exercise', exercise.id, exercise);
-    onMade(exercise);
-  }
-
-  return (
-    <div className="card">
-      <h2>New: {name}</h2>
-      <Choice label="Counted in" options={COUNTED} value={measure} onChange={setMeasure} />
-      {measure === 'weight' && (
-        <label className="check">
-          <input type="checkbox" checked={withBody} onChange={(event) => setWithBody(event.target.checked)} />
-          My body weight counts too, as in pull-ups
-        </label>
-      )}
-      <button type="button" className="button quiet" onClick={() => void make()}>
-        Create it
-      </button>
-    </div>
-  );
-}

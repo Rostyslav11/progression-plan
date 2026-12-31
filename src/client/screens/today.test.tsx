@@ -150,6 +150,13 @@ describe('changing the list', () => {
     ]);
   });
 
+  it('leads to that weekday of the plan', async () => {
+    await renderTrained(<TodayScreen />, `/?day=${today}`);
+    await userEvent.click(button('Edit'));
+    const weekday = formatLong(today).split(' ')[0]!;
+    expect(link(`Change every ${weekday}`).getAttribute('href')).toMatch(/^\/plan\?weekday=[1-7]$/);
+  });
+
   it('leaves past workouts and the plan as they were', async () => {
     const day = addDays(today, -7);
     const { store } = await renderTrained(<TodayScreen />, `/?day=${day}`);

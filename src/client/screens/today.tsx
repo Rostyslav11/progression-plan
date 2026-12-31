@@ -33,7 +33,7 @@ import { navigate } from '../router';
 import { useRecords, useServices, useToday } from '../services';
 import { settingOf, takeOut, useDay, useTraining, useWorkout, type Training, type Workout } from '../training';
 import { HandstandFigure, MiniFigure } from '../ui/figure';
-import { CheckIcon, ChevronIcon, FileIcon, PhoneIcon, PlusIcon, ScaleIcon } from '../ui/icons';
+import { CheckIcon, ChevronIcon, FileIcon, PhoneIcon, PlusIcon, ScaleIcon, TodayIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
 import { SortList } from '../ui/sort-list';
 import { WeekStrip } from '../ui/week-strip';
@@ -214,6 +214,15 @@ function EditEntries({ workout, training }: EditProps) {
         >
           Use this order every {weekday}
         </button>
+      )}
+      {plan && (
+        <ScreenLink to={routeTo('/plan', { weekday: String(weekdayOf(session.day)) })} className="row link-row add-row">
+          <TodayIcon />
+          <span>
+            <b>Change every {weekday}</b>
+          </span>
+          <ChevronIcon size={20} />
+        </ScreenLink>
       )}
       {isKept && !isOwn && <p className="note soft">Every {weekday} has this order now.</p>}
     </>

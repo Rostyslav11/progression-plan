@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import { addDays, formatShort } from '@/shared/dates';
 import { MUSCLES, type Muscle } from '@/shared/muscles';
-import { formatNumber } from '@/shared/text';
-import { muscleSets, plannedMuscleSets, weeklySets, type MuscleSets, type WeekSets } from '@/shared/volume';
-import { weekAround } from '@/shared/workout';
+import { half, muscleSets, plannedMuscleSets, weeklySets, type MuscleSets, type WeekSets } from '@/shared/volume';
+import { planWeek, weekAround } from '@/shared/workout';
 import { useToday } from '../services';
 import { useTraining } from '../training';
 import { Choice } from '../ui/choice';
@@ -19,7 +18,6 @@ type Period = (typeof PERIODS)[number]['value'];
 
 const WEEKS_SHOWN = 6;
 
-const half = (sets: number) => formatNumber(Math.round(sets * 2) / 2);
 const sum = (row: MuscleSets) => row.lifts + row.skills;
 
 /** Hard sets for each muscle, against the plan and over the weeks. */
@@ -36,7 +34,8 @@ export function MusclesScreen() {
   }, [sessions, exercises, period, monday, today]);
   const planned = useMemo(() => {
     if (!plan || period === 'average') return null;
-    return plannedMuscleSets(plan, exercises, period === 'now' ? today : addDays(today, -7));
+    const week = planWeek(plan, period === 'now' ? today : addDays(today, -7));
+    return week === null ? null : plannedMuscleSets(plan, exercises, week);
   }, [plan, exercises, period, today]);
   const weeks = useMemo(() => weeklySets(sessions, exercises, today, WEEKS_SHOWN), [sessions, exercises, today]);
 
@@ -78,7 +77,7 @@ export function MusclesScreen() {
                 </span>
               )}
             </p>
-            <ul className="muscles" data-planned={planned !== null}>
+            <ul className="muscles" data-planned={Boolean(planned)}>
               {rows.map((row) => {
                 const { muscle, lifts, skills } = row;
                 const goal = goalOf(muscle);

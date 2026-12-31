@@ -1,5 +1,5 @@
 import { addDays, type Day } from '@/shared/dates';
-import { goalsMove, moveUps, weekGoals, type MoveUp } from '@/shared/progression';
+import { goalsMove, moveUps, weekGoals, type MoveUp, type WeekGoal } from '@/shared/progression';
 import type { Entry, Exercise, Session } from '@/shared/records';
 import { defaultGoal } from '@/shared/target';
 import { goalText } from '@/shared/words';
@@ -38,8 +38,6 @@ export function Progression(props: Props) {
   const { plan } = training;
   const today = useToday();
   const { weeks, ups } = upsOf(props);
-  const shown = plan && planWeek(plan, session.day);
-  const now = plan && planWeek(plan, today);
   const path = exercise.path ?? [];
   const showWeeks = goalsMove(weeks);
   if (!hasProgression(props)) return null;
@@ -49,21 +47,30 @@ export function Progression(props: Props) {
       <h2 id="progression">Progression</h2>
       <MoveUps ups={ups} />
       {showWeeks && (
-        <ol className="plan-weeks" aria-label="Week by week" style={{ gridTemplateRows: `repeat(${Math.ceil(weeks.length / 2)}, auto)` }}>
-          {weeks.map(({ week, goal, light }) => (
-            <li key={week} aria-current={week === shown ? 'step' : undefined}>
-              <span>
-                Week {week}
-                {week === now && ', now'}
-                {light && ', light'}
-              </span>
-              <b>{goalText(goal, exercise)}</b>
-            </li>
-          ))}
-        </ol>
+        <PlanWeeks {...{ weeks, exercise }} shown={plan && planWeek(plan, session.day)} now={plan && planWeek(plan, today)} />
       )}
       {path.length > 0 && <Path exercise={exercise} path={path} />}
     </section>
+  );
+}
+
+type WeeksProps = { weeks: readonly WeekGoal[]; exercise: Exercise; shown: number | null; now: number | null };
+
+/** What the plan asks for in each of its weeks. */
+export function PlanWeeks({ weeks, exercise, shown, now }: WeeksProps) {
+  return (
+    <ol className="plan-weeks" aria-label="Week by week" style={{ gridTemplateRows: `repeat(${Math.ceil(weeks.length / 2)}, auto)` }}>
+      {weeks.map(({ week, goal, light }) => (
+        <li key={week} aria-current={week === shown ? 'step' : undefined}>
+          <span>
+            Week {week}
+            {week === now && ', now'}
+            {light && ', light'}
+          </span>
+          <b>{goalText(goal, exercise)}</b>
+        </li>
+      ))}
+    </ol>
   );
 }
 

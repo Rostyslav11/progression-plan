@@ -7,6 +7,7 @@ import { nextEntry } from '@/shared/workout';
 import { navigate } from '../router';
 import { useDay, useTraining, useWorkout } from '../training';
 import { DownIcon, EqualIcon, PlusIcon, UpIcon } from '../ui/icons';
+import { upsOf } from '../ui/progression';
 import { ScreenHead } from '../ui/screen-head';
 
 const JOINTS = [
@@ -26,7 +27,12 @@ export function DoneScreen() {
   const results = summarize(session, training.exercises, training.history, training.weights);
   const above = results.filter(isUp);
   const below = results.filter((item) => !isUp(item));
-  const steps = nextSteps(results);
+  const moves = results.flatMap(({ entry, exercise }) =>
+    upsOf({ training, session, entry, exercise })
+      .ups.filter((up) => up.ready)
+      .map((up) => `${exercise.name}, next step: ${up.next}`),
+  );
+  const steps = [...moves, ...nextSteps(results)];
   const pain = session.pain ?? NO_PAIN;
   const home = routeTo('/', { day });
 

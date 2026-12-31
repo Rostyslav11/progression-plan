@@ -7,6 +7,7 @@ import { usePath } from './router';
 import { BandsScreen } from './screens/bands';
 import { DataScreen } from './screens/data';
 import { DoneScreen } from './screens/done';
+import { ExerciseScreen } from './screens/exercise';
 import { InstallScreen } from './screens/install';
 import { LogScreen } from './screens/log';
 import { MachinesScreen } from './screens/machines';
@@ -97,6 +98,7 @@ export function App() {
 const SCREENS: Record<Exclude<AppPath, '/install'>, () => ReactNode> = {
   '/': TodayScreen,
   '/log': LogScreen,
+  '/exercise': ExerciseScreen,
   '/swap': SwapScreen,
   '/machines': MachinesScreen,
   '/bands': BandsScreen,

@@ -35,6 +35,13 @@ it('sums up the workout, asks about pain and finishes it', async () => {
   expect(store.get('session', today)?.finished).toBe(true);
 });
 
+it('says when a skill is ready for its next step', async () => {
+  const sets = [{ seconds: 6, level: 'tuck' as const }, { seconds: 7, level: 'tuck' as const }];
+  const entries = [{ id: 'a', exercise: 'planche-hold', sets, goal: { sets: 3, from: 6, to: 6, bandAfter: 2, levelUp: 1 } }];
+  await renderTrained(<DoneScreen />, `/done?day=${today}`, (store) => store.save('session', today, { ...session, entries }));
+  expect(screen.getByText('Planche hold, next step: Advanced tuck without a band')).toBeTruthy();
+});
+
 it('does not ask about pain for a day of the old log', async () => {
   await renderTrained(<DoneScreen />, '/done?day=2025-03-03');
   expect(screen.queryByRole('heading', { name: 'Any pain today?' })).toBeNull();

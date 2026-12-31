@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { localDay } from '@/shared/dates';
@@ -215,6 +215,36 @@ describe('logging a skill', () => {
     await tap('Knees bent: one less');
     await tap('Save set 1');
     await waitFor(() => expect(setsOf(store, 'lever-raises')).toEqual([{ reps: 4 }]));
+  });
+});
+
+describe('below the sets', () => {
+  it('goes to where a skill is heading', async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    await open('planche-hold');
+    expect(screen.getByText('When both sets reach 6 s without a band')).toBeTruthy();
+    await tap('Progression');
+    expect(scrolled).toHaveBeenCalledOnce();
+    cleanup();
+    // Nothing is known about where these are heading.
+    await open('lever-raises');
+    expect(screen.queryByRole('button', { name: 'Progression' })).toBeNull();
+  });
+
+  it('says so once every set got there', async () => {
+    await open('planche-hold');
+    await tap('Save set 1');
+    await pause();
+    await tap('Save set 2');
+    expect((await screen.findByText('You did it. Time for')).nextSibling?.textContent).toBe('Advanced tuck without a band');
+  });
+
+  it('takes the exercise out of the workout', async () => {
+    const { store } = await open('bench-press');
+    await tap('Remove from this workout');
+    await waitFor(() => expect(here()).toBe(`/?day=${today}`));
+    expect(setsOf(store, 'bench-press')).toBeUndefined();
   });
 });
 

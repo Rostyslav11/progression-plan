@@ -114,6 +114,10 @@ export const RECORD_SCHEMAS = {
     step: z.number().min(0.5).max(20).optional(),
     /** 1 for a main muscle, 0.5 for one that helps. */
     muscles: z.partialRecord(z.enum(Object.keys(MUSCLES) as [Muscle, ...Muscle[]]), z.number().min(0).max(1)).optional(),
+    /** Ways to do it, from easy to hard, in the person's own words. */
+    path: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
+    /** Which of these it is now, counted from 0. */
+    pathAt: z.number().int().min(0).max(19).optional(),
     note: note.optional(),
   }),
   /** A machine this person uses. Names not used yet come from the list in machines.ts. */

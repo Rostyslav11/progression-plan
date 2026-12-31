@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays, formatLong, localDay } from '@/shared/dates';
 import { here, renderScreen, renderTrained, stubMedia } from '@/test/render';
 import { BANDS, EXERCISES, lastWeek, oldDay, planFrom } from '@/test/sample';
+import { navigate } from '../router';
 import type { Store } from '../store';
 import { TodayScreen } from './today';
 
@@ -91,7 +92,7 @@ describe('other days', () => {
 
   it('shows a coming day, which can be done today instead', async () => {
     const { store } = await renderTrained(<TodayScreen />, `/?day=${addDays(today, 7)}`);
-    expect(screen.queryByRole('link', { name: /Bench press/ })).toBeNull();
+    expect(link(/Bench press/).getAttribute('href')).toBe(`/exercise?day=${addDays(today, 7)}&entry=bench-press`);
     await userEvent.click(screen.getByRole('button', { name: 'Do this one today' }));
     await waitFor(() => expect(here()).toBe('/'));
     expect(store.get('session', today)?.entries).toHaveLength(4);
@@ -110,6 +111,76 @@ describe('other days', () => {
   it('has nothing to show for an empty past day', async () => {
     await renderTrained(<TodayScreen />, '/?day=2024-05-05');
     expect(screen.getByText('Nothing logged on this day')).toBeTruthy();
+  });
+});
+
+describe('changing the list', () => {
+  const button = (name: string | RegExp) => screen.getByRole('button', { name });
+  const names = (store: Store, day = today) => store.get('session', day)?.entries.map((entry) => entry.exercise);
+
+  it('takes out an exercise with its sets, and puts both back', async () => {
+    const { store } = await renderTrained(<TodayScreen />, '/', async (store) => {
+      await store.save('session', today, { ...lastWeek(today), id: today, day: today });
+    });
+    await userEvent.click(button('Edit'));
+    await userEvent.click(button('Remove Bench press'));
+    expect(await screen.findByText('Bench press removed')).toBeTruthy();
+    expect(screen.getByText('With 2 sets')).toBeTruthy();
+    expect(names(store)).toEqual(['planche-hold', 'lever-raises', 'leg-press']);
+    await userEvent.click(button('Undo'));
+    await waitFor(() => expect(store.get('session', today)?.entries).toEqual(lastWeek(today).entries));
+    expect(screen.queryByText('Bench press removed')).toBeNull();
+    await userEvent.click(button('Done'));
+    expect(link(/Bench press/)).toBeTruthy();
+  });
+
+  it('works on a coming day, and can change every week after it', async () => {
+    const day = addDays(today, 7);
+    const weekday = formatLong(day).split(' ')[0]!;
+    const { store } = await renderTrained(<TodayScreen />, `/?day=${day}`);
+    const plan = store.get('plan', 'app');
+    const planned = () => store.get('plan', 'app')!.days.map((item) => item.items.length);
+    await userEvent.click(button('Edit'));
+    await userEvent.click(button('Remove Leg press'));
+    await userEvent.click(await screen.findByRole('button', { name: `Remove it from every ${weekday}` }));
+    expect(await screen.findByText(`Not on any ${weekday} from now on`)).toBeTruthy();
+    expect(planned().filter((count) => count === 3)).toHaveLength(1);
+    expect(store.get('plan', 'app')?.changes).toEqual([{ day: today, text: 'Leg press taken out' }]);
+    await userEvent.click(button('Undo'));
+    await waitFor(() => expect(store.get('plan', 'app')).toEqual(plan));
+    expect(names(store, day)).toEqual(['planche-hold', 'lever-raises', 'bench-press', 'leg-press']);
+  });
+
+  it('forgets what was removed once another screen opens', async () => {
+    await renderTrained(<TodayScreen />);
+    await userEvent.click(button('Edit'));
+    await userEvent.click(button('Remove Leg press'));
+    expect(await screen.findByText('Leg press removed')).toBeTruthy();
+    act(() => navigate('/more'));
+    expect(screen.queryByText('Leg press removed')).toBeNull();
+  });
+
+  it('keeps the offer when the phone cannot store it', async () => {
+    const { store } = await renderTrained(<TodayScreen />);
+    await userEvent.click(button('Edit'));
+    await userEvent.click(button('Remove Leg press'));
+    await screen.findByText('Leg press removed');
+    vi.spyOn(store, 'update').mockRejectedValueOnce(new Error('full'));
+    await userEvent.click(button('Undo'));
+    expect(await screen.findByText('This phone could not store it. Try again.')).toBeTruthy();
+    await userEvent.click(button('Undo'));
+    await waitFor(() => expect(names(store)?.at(-1)).toBe('leg-press'));
+  });
+
+  it('is a rest day again when the last one is gone', async () => {
+    await renderTrained(<TodayScreen />, '/', async (store) => {
+      await restDays(store);
+      await store.save('session', today, { id: today, day: today, title: 'Workout', entries: [{ id: 'bench-press', exercise: 'bench-press', sets: [] }] });
+    });
+    await userEvent.click(button('Edit'));
+    await userEvent.click(button('Remove Bench press'));
+    expect(await screen.findByRole('heading', { name: 'Rest day' })).toBeTruthy();
+    expect(button('Undo')).toBeTruthy();
   });
 });
 

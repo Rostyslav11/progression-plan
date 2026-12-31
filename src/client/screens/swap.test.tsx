@@ -2,7 +2,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { localDay } from '@/shared/dates';
+import { addDays, localDay } from '@/shared/dates';
 import { navigate } from '../router';
 import type { Store } from '../store';
 import { here, renderTrained } from '@/test/render';
@@ -61,6 +61,26 @@ describe('adding an exercise', () => {
     await tap(/Pull-ups/);
     await tap('Add it');
     await waitFor(() => expect(names(store)?.at(-1)).toBe('pull-ups'));
+  });
+
+  it('goes back to the list on a coming day, where there is nothing to log yet', async () => {
+    const day = addDays(today, 1);
+    const { store } = await renderTrained(<SwapScreen />, `/swap?day=${day}`);
+    await tap(/Pull-ups/);
+    await tap('Add it to this day');
+    await waitFor(() => expect(store.get('session', day)?.entries.at(-1)?.exercise).toBe('pull-ups'));
+    expect(here()).toBe(`/?day=${day}`);
+  });
+
+  it('deletes one that was made by mistake, but none that was ever used', async () => {
+    const { store } = await open();
+    await tap(/Bench press/);
+    expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search exercises' }), 'Tpyo');
+    await tap('Create it');
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Tpyo from the list' }));
+    await waitFor(() => expect(store.get('exercise', 'tpyo')).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Add it' })).toBeNull();
   });
 
   it('makes a new one that uses the body weight', async () => {

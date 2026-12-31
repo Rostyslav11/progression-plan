@@ -54,7 +54,8 @@ export function SwapScreen() {
         added = opens && next.entries.find((item) => item.exercise === opens && !before.has(item.id))?.id;
         return next;
       });
-      navigate(added ? routeTo('/log', { day, entry: added }) : home, { replace: true });
+      // A coming day only has a list so far.
+      navigate(added && day <= today ? routeTo('/log', { day, entry: added }) : home, { replace: true });
     } catch {
       setProblem(true);
     }
@@ -68,7 +69,7 @@ export function SwapScreen() {
     return apply((latest) => swapExercise(latest, entry.id, current, exercise, history), exercise.id);
   }
 
-  const label = adding ? 'Add it' : scope === 'always' && canChangePlan ? 'Swap from now on' : 'Swap for today';
+  const label = adding ? (day > today ? 'Add it to this day' : 'Add it') : scope === 'always' && canChangePlan ? 'Swap from now on' : 'Swap for today';
   return (
     <main className="screen tall">
       <ScreenHead title={adding ? 'Add an exercise' : 'Swap exercise'} fallback={home} />
@@ -127,11 +128,21 @@ export function SwapScreen() {
           <button type="button" className="button" onClick={() => void confirm(picked)}>
             {label}
           </button>
+          {isUnused(picked, training) && (
+            <button type="button" className="text-button" onClick={() => void store.remove('exercise', picked.id).then(() => setPicked(null))}>
+              Delete {picked.name} from the list
+            </button>
+          )}
         </footer>
       )}
     </main>
   );
 }
+
+/** Never logged and not planned, so nothing would point at it any more. */
+const isUnused = ({ id }: Exercise, { sessions, plan }: Training) =>
+  !sessions.some((session) => session.entries.some((entry) => entry.exercise === id)) &&
+  !plan?.days.some((item) => item.items.some((planned) => planned.exercise === id));
 
 type PickProps = { exercise: Exercise; training: Training; isPicked: boolean; onPick: (exercise: Exercise) => void };
 

@@ -2,6 +2,7 @@
 export const APP_PATHS = [
   '/',
   '/log',
+  '/exercise',
   '/swap',
   '/machines',
   '/bands',

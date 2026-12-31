@@ -26,7 +26,8 @@ export function goBack(fallback: Route): void {
   else navigate(fallback, { replace: true });
 }
 
-function subscribe(listener: () => void): () => void {
+/** Calls back whenever another screen opens. */
+export function onMoved(listener: () => void): () => void {
   window.addEventListener('popstate', listener);
   window.addEventListener(MOVED, listener);
   return () => {
@@ -37,7 +38,7 @@ function subscribe(listener: () => void): () => void {
 
 export function usePath(): AppPath {
   return useSyncExternalStore(
-    subscribe,
+    onMoved,
     () => toAppPath(window.location.pathname),
     () => '/' as const,
   );
@@ -46,7 +47,7 @@ export function usePath(): AppPath {
 /** One value from the address, such as the day on screen. */
 export function useQuery(name: string): string | null {
   return useSyncExternalStore(
-    subscribe,
+    onMoved,
     () => new URLSearchParams(window.location.search).get(name),
     () => null,
   );

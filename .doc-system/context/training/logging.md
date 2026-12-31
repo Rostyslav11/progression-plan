@@ -1,6 +1,6 @@
 ---
 name: logging
-description: Logging a workout — session record, Today and LogScreen, set forms (RepBar, SkillPanel, TwoCounters), rest and hold timer, swap, skip, done screen, pain, old unsure lines
+description: Logging a workout — session record, Today and LogScreen, set forms (RepBar, SkillPanel, TwoCounters), rest and hold timer, swap, skip, remove and undo, done screen, pain, old unsure lines
 tags: [training, logging, fullstack]
 scope: fullstack
 last_updated: 31-12-2026
@@ -37,6 +37,14 @@ Edits are small pure functions in `workout.ts` (`addSet`, `skipEntry`, `doLater`
 
 `/swap` offers exercises for the same muscles, for today or from now on. "From now on" also changes the `plan` record and notes the change with its date. Skipping keeps the entry, marked as skipped.
 
+## Changing the list
+
+"Edit" beside the workout's title shows a "Remove" button on every exercise. "Remove from this workout" at the bottom of an exercise does the same. "Add an exercise" and "Edit" also work on past and coming days.
+
+- Removing takes the sets with it, so it offers "Undo" (`src/client/removed.ts`), which puts the exercise back in its old place. The offer goes when another screen opens.
+- An exercise that is in the plan can then be taken out of every such weekday (`removeFromPlan`). Undo restores the plan too.
+- An exercise that was never logged and is not in the plan can be deleted from the list in `/swap`. Any other stays, because old workouts point at it.
+
 ## After the last set
 
 `/done` puts what went up above the bar and the rest below (`src/shared/summary.ts`), says what comes next time and asks about pain in elbows, wrists and shoulders, 0 to 3. Finishing only sets a flag. The day can still be changed.
@@ -47,6 +55,7 @@ An entry from an old log can be `unsure`, with the original text in `raw`. It co
 
 ## Related Documentation
 
+- [Progression](progression.md)
 - [Targets and records](targets-and-records.md)
 - [Exercises, plan, machines and bands](exercises-and-plan.md)
 - [Sync](../data-sync/sync.md)

@@ -31,7 +31,9 @@ export function ReportScreen() {
   const [isOver, setOver] = useState(false);
   const isLive = link !== null;
   // Each of the three is a screen of its own, so it starts at the top.
-  useEffect(() => window.scrollTo(0, 0), [isLive, isOver]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [isLive, isOver]);
 
   if (isOver) {
     return (
@@ -109,7 +111,7 @@ function NewReport({ onLink }: { onLink: (link: SavedLink) => void }) {
         <Switch title="Body weight" detail="Weekly averages and your goal" isOn={bodyWeight} onChange={setBodyWeight} />
         <Switch title="Your notes" detail="Pain and comments" isOn={notes} onChange={setNotes} />
       </section>
-      <label className="field">
+      <label className="field about">
         What Claude should know
         <textarea
           value={about}

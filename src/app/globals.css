@@ -1802,6 +1802,11 @@ button.row {
   transform: translateX(22px);
 }
 
+/* A long text scrolls inside, or the button would be far down every time. */
+.about textarea {
+  max-height: calc(5.5lh + 26px);
+}
+
 .live-link > .bar {
   margin: 0 -20px;
 }

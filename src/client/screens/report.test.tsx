@@ -35,7 +35,8 @@ function fakeServer() {
 let server: ReturnType<typeof fakeServer>;
 beforeEach(() => {
   localStorage.clear();
-  vi.stubGlobal('scrollTo', vi.fn());
+  // New browsers answer with a promise, which an effect must not hand to React.
+  vi.stubGlobal('scrollTo', vi.fn().mockResolvedValue(undefined));
   server = fakeServer();
 });
 

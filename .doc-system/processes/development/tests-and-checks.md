@@ -17,7 +17,7 @@ last_updated: 31-12-2026
 - **Screens:** `renderScreen()` shows a screen with a real store and a server that takes everything. Find things the way a person does, by role and label. `renderTrained()` does the same with the made-up training from `src/test/sample.ts` loaded, at an address of your choice.
 - **Time zone:** tests run in Auckland. A mix-up between UTC and the phone's day fails there.
 - **Test mode:** `vitest.config.mts` sets `NODE_ENV` to `test`. Vercel builds with `production`, where React has no `act` and every screen test would fail.
-- **Browser test:** `e2e/app.test.ts` drives the built app in a phone-sized Chromium: set up Face ID, log a weight and a whole workout offline, close and open the app offline, sync, sign out, sign in. It needs an empty database.
+- **Browser test:** `e2e/app.test.ts` drives the built app in a phone-sized Chromium: set up Face ID, log a weight and a whole workout offline, close and open the app offline, sync, sign out, sign in. It needs an empty database. Before it closes the app it waits until the screen shows what was saved: a tap alone does not mean the phone has written it.
 
 ## The pull request check
 

@@ -1,4 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { sampleItems } from '../src/test/sample';
+import { localDay } from '../src/shared/dates';
+import { toFile } from '../src/shared/transfer';
 
 /** Gives the browser a passkey device that says yes, as Face ID would. */
 async function addFaceId(context: BrowserContext, page: Page) {
@@ -45,6 +48,52 @@ test('sign in, log offline, open offline, sync, and start fresh after signing ou
     await expect(page.getByText('1 entry only on this phone. No connection.')).toBeVisible();
   });
 
+  await test.step('a whole workout goes in without a connection', async () => {
+    const button = (name: string | RegExp) => page.getByRole('button', { name });
+    // Two taps within 400 ms count as one, so a set is only saved once.
+    // It counts as saved once the screen lists it, which is after the phone has written it.
+    const saved = page.getByRole('list', { name: 'Saved sets' }).getByRole('listitem');
+    const save = async (name: string) => {
+      const before = await saved.count();
+      await page.waitForTimeout(450);
+      await button(name).click();
+      await expect(saved).toHaveCount(before + 1);
+    };
+    const next = async (name: string) => {
+      await page.waitForTimeout(450);
+      await button(`Next: ${name}`).click();
+      await expect(page.getByRole('heading', { name })).toBeVisible();
+    };
+
+    await page.getByRole('link', { name: 'Your data' }).click();
+    await page.getByLabel('Choose a file').setInputFiles({
+      name: 'training.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(toFile(sampleItems(await page.evaluate(() => new Date().toLocaleDateString('sv'))), localDay())),
+    });
+    await button('Load it').click();
+    await page.getByRole('link', { name: 'See today' }).click();
+    await page.getByRole('link', { name: /Planche hold/ }).click();
+    for (const set of [1, 2, 3]) await save(`Save set ${set}`);
+    await next('Front lever raises');
+    await save('Save set 1');
+    await next('Bench press');
+    await button('One rep more').click();
+    await save('Save set 1');
+    // The app is closed in the middle, as when the phone runs out of battery.
+    await page.goto('/');
+    await page.getByRole('link', { name: /Bench press/ }).click();
+    await save('Save set 2');
+    await next('Leg press');
+    await save('Save set 1');
+    await page.waitForTimeout(450);
+    await button('Finish workout').click();
+    await expect(page.getByText('New record, was 40 kg × 8')).toBeVisible();
+    await button('Done').click();
+    await expect(page.getByRole('link', { name: /Bench press/ })).toContainText('6 and 6');
+    await page.getByRole('link', { name: 'More' }).click();
+  });
+
   await test.step('it reaches the server when the connection is back', async () => {
     await context.setOffline(false);
     await page.getByRole('button', { name: 'Sync now' }).click();
@@ -55,5 +104,6 @@ test('sign in, log offline, open offline, sync, and start fresh after signing ou
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.getByRole('button', { name: 'Sign in with Face ID' }).click();
     await expect(page.getByRole('link', { name: '71.2 kg' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Bench press/ })).toContainText('6 and 6');
   });
 });

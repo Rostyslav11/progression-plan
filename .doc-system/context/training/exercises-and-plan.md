@@ -1,0 +1,24 @@
+---
+name: exercises-and-plan
+description: Exercise, plan, machine and bands records — measure, levels, bent, sameGymOnly, step, muscles, weekly values, Technogym list in machines.ts, light to strong bands
+tags: [training, plan, machines, shared]
+scope: shared
+last_updated: 31-12-2026
+---
+
+# Exercises, plan, machines and bands
+
+What the owner trains is data, not code. It comes in [from a file](files.md) or is made in the app. The schemas in `src/shared/records.ts` explain each field.
+
+- **`exercise`**: `measure` is weight, reps or hold. The other fields switch parts of the logging screen on, for example `levels`, `bent` and `eachSide`. `muscles` holds 1 for a main muscle and 0.5 for a helping one. Swap suggestions use it.
+- **`plan`** (id `app`): days by weekday. `sets`, `from` and `to` hold one value, or one for each week. The last value covers the weeks after it. 0 sets leaves the exercise out that week, unless it has `minutes`. After the last week the plan starts over.
+- **`machine`**: only machines the owner has touched are records. `src/shared/machines.ts` lists the Technogym ones to pick from. `mine` means it stands in the current gym, `setup` is the seat and pads.
+- **`bands`** (id `app`): one list from light to strong. The order matters: a lighter band for the same hold is progress. Kilograms are optional, because many bands only have a colour. A band that was used cannot be removed.
+
+Levels are fixed in `src/shared/levels.ts`, from tuck to full, for planche and front lever. Their figures are in `src/client/ui/figure-paths.ts`.
+
+## Related Documentation
+
+- [Logging a workout](logging.md)
+- [Targets and records](targets-and-records.md)
+- [Loading and saving a file](files.md)

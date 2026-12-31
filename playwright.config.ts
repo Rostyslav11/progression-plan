@@ -8,6 +8,8 @@ export default defineConfig({
   testMatch: '*.test.ts',
   forbidOnly: true,
   workers: 1,
+  // One test walks through the whole app, and GitHub's machines are slow.
+  timeout: 90_000,
   reporter: 'list',
   use: {
     ...devices['iPhone 15'],

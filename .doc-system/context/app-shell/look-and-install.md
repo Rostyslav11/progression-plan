@@ -16,10 +16,10 @@ last_updated: 31-12-2026
 
 ## Look
 
-The idea is a steel bar. In charts the goal is the bar. Later, on the logging screen, the rep number jumps above it when the target is met.
+The idea is a steel bar. In charts the goal is the bar. On the logging screen the rep number jumps above it when the target is met. After a workout, what went up stands above it.
 
 - Colours are CSS variables at the top of `src/app/globals.css`, dark first and light under `data-theme='light'`. `GROUND` in `app.ts` repeats the background for the phone's own bars and has to match.
-- Red will mean planche, blue front lever, and bone white everything else. Don't use red or blue for decoration.
+- Red means planche, blue front lever, and bone white everything else. `data-skill` on an element sets `--skill` and its two shades. Don't use red or blue for decoration.
 - The font is Archivo with its width axis: headings are wide (112%) and heavy.
 - `src/client/theme.ts` stores Dark, Light or Automatic (follows the phone) in `localStorage`. Its `applyTheme` runs as an inline script before the first paint, so it may not use anything outside itself.
 
@@ -30,4 +30,5 @@ Targets are at least 44px, main buttons 60px. Inputs are 16px or larger, or iPho
 ## Related Documentation
 
 - [Offline shell](offline-shell.md)
+- [Logging a workout](../training/logging.md)
 - [Body weight](../body-weight/body-weight.md)

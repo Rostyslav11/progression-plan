@@ -5,6 +5,8 @@ import type { SyncRequest, SyncResponse } from '@/shared/records';
 import { ServicesContext } from '@/client/services';
 import { Store } from '@/client/store';
 import { Syncer } from '@/client/syncer';
+import { localDay } from '@/shared/dates';
+import { sampleItems } from './sample';
 
 let count = 0;
 
@@ -20,6 +22,18 @@ export async function renderScreen(screen: ReactNode, prepare?: (store: Store) =
   render(<ServicesContext value={{ store, syncer }}>{screen}</ServicesContext>);
   return { store, syncer, send };
 }
+
+/** Shows a screen at an address, with the made-up training already on the phone. */
+export function renderTrained(screen: ReactNode, path = '/', prepare?: (store: Store) => Promise<void>) {
+  window.history.replaceState(null, '', path);
+  return renderScreen(screen, async (store) => {
+    await store.saveMany(sampleItems(localDay()));
+    await prepare?.(store);
+  });
+}
+
+/** Where the app is now. */
+export const here = () => window.location.pathname + window.location.search;
 
 /** jsdom has no media queries. `matching` lists the ones that are true. */
 export function stubMedia(...matching: string[]) {

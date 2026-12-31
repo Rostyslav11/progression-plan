@@ -16,6 +16,10 @@ You need a GitHub account with this repository, and a free Vercel account.
 
 From then on, everything merged into `main` goes live by itself, once its tests pass.
 
+## Put your training in
+
+Exercises, plan and past workouts come from a private file that you load in the app: **More**, **Your data**, **Choose a file**. The format is described in [.doc-system](.doc-system/context/training/files.md). The same screen saves a copy of everything. Keep these files out of this repository.
+
 ## Work on it
 
 ```bash

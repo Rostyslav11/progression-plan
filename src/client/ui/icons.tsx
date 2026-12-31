@@ -35,6 +35,16 @@ export const MoonIcon = (props: Props) => (
     <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />
   </Icon>
 );
+export const SparkIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M12 3l1.9 5.6a2.4 2.4 0 0 0 1.5 1.5L21 12l-5.6 1.9a2.4 2.4 0 0 0-1.5 1.5L12 21l-1.9-5.6a2.4 2.4 0 0 0-1.5-1.5L3 12l5.6-1.9a2.4 2.4 0 0 0 1.5-1.5z" />
+  </Icon>
+);
+export const CopyIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1zM16 5V4a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h.5" />
+  </Icon>
+);
 export const DotsIcon = (props: Props) => (
   <Icon {...props}>
     <path d="M5 12h.01M12 12h.01M19 12h.01" />

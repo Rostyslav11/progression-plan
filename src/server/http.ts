@@ -17,6 +17,11 @@ export function json(body: unknown, init: { status?: number; cookies?: string[] 
   return new Response(JSON.stringify(body), { status: init.status ?? 200, headers });
 }
 
+/** Plain text for whoever has the address, never kept by a browser or a cache on the way. */
+export function plain(text: string, status = 200): Response {
+  return new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
 /** Turns thrown errors into answers. Unknown ones are logged and never described to the caller. */
 export async function respond(run: () => Promise<Response>): Promise<Response> {
   try {

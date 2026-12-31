@@ -1,4 +1,5 @@
 import type { SyncRequest, SyncResponse } from '@/shared/records';
+import type { LinkState } from '@/shared/report-link';
 
 export class ApiError extends Error {
   constructor(
@@ -35,5 +36,6 @@ export const api = {
   status: () => call<Status>('/api/auth/status'),
   sync: (request: SyncRequest) => call<SyncResponse>('/api/sync', request),
   logout: () => call<{ ok: true }>('/api/auth/logout', {}),
+  reportState: () => call<{ link: LinkState | null }>('/api/report'),
   post: call,
 };

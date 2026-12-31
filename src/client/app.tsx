@@ -17,6 +17,7 @@ import { MoreScreen } from './screens/more';
 import { MusclesScreen } from './screens/muscles';
 import { PlanScreen } from './screens/plan';
 import { ProgressScreen } from './screens/progress';
+import { ReportScreen } from './screens/report';
 import { SignInScreen } from './screens/sign-in';
 import { SwapScreen } from './screens/swap';
 import { TodayScreen } from './screens/today';
@@ -119,6 +120,7 @@ const SCREENS: Record<Exclude<AppPath, '/install'>, () => ReactNode> = {
   '/weight': WeightScreen,
   '/more': MoreScreen,
   '/data': DataScreen,
+  '/report': ReportScreen,
 };
 
 function Opened({ services }: { services: Services }) {

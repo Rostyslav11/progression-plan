@@ -1,6 +1,7 @@
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server';
 import { z } from 'zod';
 import { syncRequestSchema } from '@/shared/records';
+import { LINK_MINUTES, newLinkSchema } from '@/shared/report-link';
 import {
   beginLogin,
   beginRegistration,
@@ -14,7 +15,8 @@ import {
 } from './auth';
 import { missingSettings, readConfig, type Config } from './config';
 import { getDb, type Db } from './db';
-import { HttpError, json, readBody, requireOwnOrigin, respond } from './http';
+import { HttpError, json, plain, readBody, requireOwnOrigin, respond } from './http';
+import { cancelReport, createReport, dropDeadReports, hasReport, openReport, reportState } from './reports';
 import { sync } from './sync';
 
 type Handler = (request: Request) => Promise<Response>;
@@ -29,9 +31,25 @@ const passkeyResponse = z.looseObject({
 });
 
 export type Handlers = Record<
-  'status' | 'registerOptions' | 'registerVerify' | 'loginOptions' | 'loginVerify' | 'logout' | 'sync',
+  | 'status'
+  | 'registerOptions'
+  | 'registerVerify'
+  | 'loginOptions'
+  | 'loginVerify'
+  | 'logout'
+  | 'sync'
+  | 'reportState'
+  | 'createReport'
+  | 'cancelReport'
+  | 'openReport'
+  | 'peekReport',
   Handler
 >;
+
+const DEAD_LINK = `This link does not work any more. A report can be opened for ${LINK_MINUTES} minutes and a few times only. Make a new link in the app, under More, Report for Claude.\n`;
+
+/** The last part of the address. */
+const tokenOf = (request: Request) => new URL(request.url).pathname.split('/').at(-1) ?? '';
 
 /** Every endpoint, given its settings and database. The files in app/api only point here. */
 export function createHandlers(getConfig: () => Config, openDb: (url: string) => Db): Handlers {
@@ -88,8 +106,37 @@ export function createHandlers(getConfig: () => Config, openDb: (url: string) =>
 
     sync: post(async (ready, request) => {
       const { cookies } = await requireSession(ready, request);
+      await dropDeadReports(ready.db);
       return json(await sync(ready.db, await readBody(request, syncRequestSchema)), { cookies });
     }),
+
+    reportState: (request) =>
+      respond(async () => {
+        const ready = context();
+        const { cookies } = await requireSession(ready, request);
+        return json({ link: await reportState(ready.db) }, { cookies });
+      }),
+
+    createReport: post(async (ready, request) => {
+      const { cookies } = await requireSession(ready, request);
+      return json(await createReport(ready.db, await readBody(request, newLinkSchema)), { cookies });
+    }),
+
+    cancelReport: post(async (ready, request) => {
+      const { cookies } = await requireSession(ready, request);
+      await cancelReport(ready.db);
+      return json({ ok: true }, { cookies });
+    }),
+
+    // No sign-in here: whoever has the address may read.
+    openReport: (request) =>
+      respond(async () => {
+        const text = await openReport(context().db, tokenOf(request));
+        return text === null ? plain(DEAD_LINK, 404) : plain(text);
+      }),
+
+    // Without this, a program that only looks whether the page is there would use up an open.
+    peekReport: (request) => respond(async () => plain('', (await hasReport(context().db, tokenOf(request))) ? 200 : 404)),
   };
 }
 

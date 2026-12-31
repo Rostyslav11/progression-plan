@@ -18,8 +18,10 @@ beforeAll(async () => {
 afterAll(() => db.close());
 beforeEach(async () => {
   config = { databaseUrl: 'postgres://test', setupCode: CODE, origins: [ORIGIN] };
-  await db.query('truncate records, passkeys, sessions, challenges, setup_attempts');
+  await db.query('truncate records, passkeys, sessions, challenges, setup_attempts, reports');
 });
+
+const READS: (keyof typeof handlers)[] = ['status', 'reportState'];
 
 /** A browser: keeps its cookies and says where it is. */
 class Browser {
@@ -32,9 +34,9 @@ class Browser {
     if (this.origin) headers.set('origin', this.origin);
     if (this.cookies.size) headers.set('cookie', [...this.cookies].map(([key, value]) => `${key}=${value}`).join('; '));
     const request = new Request(`${ORIGIN}/api`, {
-      method: name === 'status' ? 'GET' : 'POST',
+      method: READS.includes(name) ? 'GET' : 'POST',
       headers,
-      body: name === 'status' ? undefined : typeof body === 'string' ? body : JSON.stringify(body ?? {}),
+      body: READS.includes(name) ? undefined : typeof body === 'string' ? body : JSON.stringify(body ?? {}),
     });
     const response = await handlers[name](request);
     this.lastSetCookies = response.headers.getSetCookie();
@@ -188,6 +190,101 @@ describe('sessions', () => {
   });
 });
 
+describe('the link to a report', () => {
+  const text = '# Training report\nMade up\nEnd of report\n';
+  /** What a stranger with the address gets, with no cookie and no Origin. */
+  const visit = async (token: string, method: 'GET' | 'HEAD' = 'GET') => {
+    const response = await handlers[method === 'GET' ? 'openReport' : 'peekReport'](new Request(`${ORIGIN}/r/${token}`, { method }));
+    return { status: response.status, headers: response.headers, text: await response.text() };
+  };
+  const signedIn = async () => {
+    const browser = new Browser();
+    await browser.setUp();
+    return browser;
+  };
+  const make = async (browser: Browser, opens = 3) => (await browser.send('createReport', { text, opens })).body as { token: string };
+  const saved = async () => (await db.query('select * from reports')).rows;
+
+  it('gives the text to whoever has the address, as plain text that nobody keeps', async () => {
+    const phone = await signedIn();
+    const answer = await phone.send('createReport', { text, opens: 3 });
+    expect(answer).toMatchObject({ status: 200, body: { opensLeft: 3, secondsLeft: 1800 } });
+    const page = await visit(answer.body.token);
+    expect(page).toMatchObject({ status: 200, text });
+    expect(page.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+    expect(page.headers.get('cache-control')).toBe('no-store');
+    // Claude refuses addresses longer than 250 characters.
+    expect(`${ORIGIN}/r/${answer.body.token}`.length).toBeLessThan(100);
+  });
+
+  it('stops after the last open and leaves nothing behind', async () => {
+    const phone = await signedIn();
+    const { token } = await make(phone);
+    await visit(token);
+    expect((await phone.send('reportState')).body.link).toMatchObject({ opensLeft: 2 });
+    await visit(token);
+    expect((await visit(token)).status).toBe(200);
+    expect(await saved()).toEqual([]);
+    const dead = await visit(token);
+    expect(dead.status).toBe(404);
+    expect(dead.text).toContain('This link does not work any more');
+    expect((await phone.send('reportState')).body).toEqual({ link: null });
+  });
+
+  it('never gives a one-time link away twice, not even at the same moment', async () => {
+    const { token } = await make(await signedIn(), 1);
+    const pages = await Promise.all([visit(token), visit(token), visit(token)]);
+    expect(pages.map((page) => page.status).sort()).toEqual([200, 404, 404]);
+  });
+
+  it('stops after half an hour, and the next sync removes the text', async () => {
+    const phone = await signedIn();
+    const { token } = await make(phone);
+    await db.query(`update reports set expires_at = now() - interval '1 second'`);
+    expect((await phone.send('reportState')).body).toEqual({ link: null });
+    expect((await phone.send('sync', NOTHING)).status).toBe(200);
+    expect(await saved()).toEqual([]);
+    expect((await visit(token)).status).toBe(404);
+  });
+
+  it('can be cancelled, and a new one takes the place of the last', async () => {
+    const phone = await signedIn();
+    const first = await make(phone);
+    const second = await make(phone);
+    expect((await visit(first.token)).status).toBe(404);
+    expect((await phone.send('cancelReport')).status).toBe(200);
+    expect((await visit(second.token)).status).toBe(404);
+  });
+
+  it('does not count a program that only looks whether the page is there', async () => {
+    const phone = await signedIn();
+    const { token } = await make(phone, 1);
+    expect(await visit(token, 'HEAD')).toMatchObject({ status: 200, text: '' });
+    expect((await visit(token)).status).toBe(200);
+    expect((await visit(token, 'HEAD')).status).toBe(404);
+  });
+
+  it('keeps only a hash of the address', async () => {
+    const { token } = await make(await signedIn());
+    expect(JSON.stringify(await saved())).not.toContain(token);
+  });
+
+  it('is made, seen and cancelled by the owner alone', async () => {
+    const { token } = await make(await signedIn());
+    const stranger = new Browser();
+    for (const name of ['createReport', 'reportState', 'cancelReport'] as const) {
+      expect((await stranger.send(name, { text, opens: 3 })).status).toBe(401);
+    }
+    expect((await visit(token)).status).toBe(200);
+  });
+
+  it('refuses a link without an end', async () => {
+    const phone = await signedIn();
+    for (const opens of [0, 99, undefined]) expect((await phone.send('createReport', { text, opens })).status).toBe(400);
+    expect((await phone.send('createReport', { text: '', opens: 1 })).status).toBe(400);
+  });
+});
+
 describe('requests', () => {
   it('refuses anything sent by another site, even with a good cookie', async () => {
     const browser = new Browser();
@@ -195,7 +292,7 @@ describe('requests', () => {
     for (const origin of ['https://evil.example', null]) {
       const other = new Browser(origin);
       other.cookies = browser.cookies;
-      for (const name of ['sync', 'logout', 'registerOptions', 'registerVerify', 'loginOptions', 'loginVerify'] as const) {
+      for (const name of ['sync', 'logout', 'createReport', 'cancelReport', 'registerOptions', 'registerVerify', 'loginOptions', 'loginVerify'] as const) {
         expect((await other.send(name, NOTHING)).body.error).toBe('wrong_origin');
       }
     }
@@ -239,4 +336,9 @@ it('connects every address to its own handler', () => {
   expect(routes.loginVerify.POST).toBe(liveHandlers.loginVerify);
   expect(routes.logout.POST).toBe(liveHandlers.logout);
   expect(routes.sync.POST).toBe(liveHandlers.sync);
+  expect(routes.report.GET).toBe(liveHandlers.reportState);
+  expect(routes.report.POST).toBe(liveHandlers.createReport);
+  expect(routes.cancelReport.POST).toBe(liveHandlers.cancelReport);
+  expect(routes.reportPage.GET).toBe(liveHandlers.openReport);
+  expect(routes.reportPage.HEAD).toBe(liveHandlers.peekReport);
 });

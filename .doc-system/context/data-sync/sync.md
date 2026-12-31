@@ -29,7 +29,7 @@ Everything saved is a **record**: a kind, an id and a small JSON value, checked 
 
 ## Tables
 
-`migrations/0001_init.sql`: `records`, `passkeys`, `sessions`, `challenges`, `setup_attempts`. There is no ORM. `src/server/db.ts` wraps a `pg` pool, and tests pass an in-process Postgres with the same shape.
+`migrations/`: `records`, `passkeys`, `sessions`, `challenges`, `setup_attempts`, and `reports` for the [report link](../training/report-for-claude.md). There is no ORM. `src/server/db.ts` wraps a `pg` pool, and tests pass an in-process Postgres with the same shape.
 
 ## Related Documentation
 

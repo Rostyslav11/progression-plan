@@ -241,6 +241,7 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   width: 100%;
   min-height: 60px;
   padding: 10px 20px;
@@ -1761,6 +1762,92 @@ button.row {
 
 .light-effect b {
   display: block;
+}
+
+/* ---------------------------------------------------- report for Claude */
+
+.switch-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.switch-row i {
+  display: flex;
+  flex: none;
+  width: 54px;
+  height: 32px;
+  padding: 3px;
+  border-radius: 16px;
+  background: var(--raised);
+  transition: background 0.16s ease-out;
+}
+
+.switch-row i::before {
+  content: '';
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--soft);
+  transition: transform 0.16s ease-out;
+}
+
+.switch-row[aria-checked='true'] i {
+  background: var(--ink);
+}
+
+.switch-row[aria-checked='true'] i::before {
+  background: var(--ground);
+  transform: translateX(22px);
+}
+
+.live-link > .bar {
+  margin: 0 -20px;
+}
+
+.time-left {
+  display: grid;
+  gap: 2px;
+}
+
+.time-left b {
+  font-size: 72px;
+  line-height: 1;
+  font-weight: 850;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.address {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.numbered {
+  counter-reset: step;
+}
+
+.numbered li {
+  display: flex;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.numbered li::before {
+  counter-increment: step;
+  content: counter(step);
+  flex: none;
+  width: 20px;
+  font-size: 22px;
+  line-height: 1.1;
+  font-weight: 800;
 }
 
 /* Where an exercise is heading */

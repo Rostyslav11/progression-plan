@@ -35,5 +35,6 @@ Two sets are only compared when they were done the same way (`Like` in `history.
 ## Related Documentation
 
 - [Logging a workout](logging.md)
+- [Progression](progression.md)
 - [Exercises, plan, machines and bands](exercises-and-plan.md)
 - [Body weight](../body-weight/body-weight.md)

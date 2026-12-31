@@ -1404,6 +1404,134 @@ button.row {
   margin: 4px 0 8px;
 }
 
+/* Changing the list of a day */
+
+.list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.list-head .text-button {
+  min-width: 52px;
+  text-align: right;
+}
+
+.undo {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--raised);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+}
+
+.undo b {
+  display: block;
+}
+
+.undo .chip {
+  background: var(--ground);
+}
+
+.undo .text-button {
+  grid-column: 1 / -1;
+  text-align: left;
+}
+
+/* Where an exercise is heading */
+
+.progression {
+  margin-top: 20px;
+  scroll-margin-top: 24px;
+}
+
+.move-up small,
+.move-up b {
+  display: block;
+}
+
+.move-up b {
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 750;
+}
+
+.move-up[data-ready='true'] b {
+  color: var(--skill, var(--ink));
+}
+
+.plan-weeks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Down first, so the first half of the plan stands on the left. */
+  grid-auto-flow: column;
+  gap: 2px 8px;
+}
+
+.plan-weeks li {
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+
+.plan-weeks li[aria-current] {
+  background: var(--skill-ground, var(--raised));
+}
+
+.plan-weeks span {
+  display: block;
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.plan-weeks b {
+  font-variant-numeric: tabular-nums;
+}
+
+.path {
+  display: grid;
+  gap: 2px;
+}
+
+.path button {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+}
+
+.path button[aria-pressed='true'] {
+  background: var(--skill-ground, var(--raised));
+}
+
+.path i {
+  font-style: normal;
+  font-weight: 750;
+  text-align: center;
+  color: var(--soft);
+}
+
+.path small {
+  display: block;
+}
+
+.remove {
+  align-self: center;
+  margin: 12px 0;
+}
+
 /* Swapping, machines and bands */
 
 .pick {

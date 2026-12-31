@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { bestOf, bodyKgOn, hardSets, isBestAtWeight, lastLike, recordLike, scoreOf, type Past } from '@/shared/history';
+import { bestOf, bodyKgOn, hardSets, isBestAtWeight, recordLike, scoreOf } from '@/shared/history';
 import { routeTo } from '@/shared/paths';
 import type { Entry, Exercise, LoggedSet } from '@/shared/records';
 import { defaultGoal, draftSet, likeOf, stepOf, targetKg, type Setting } from '@/shared/target';
@@ -13,9 +13,12 @@ import { useToday } from '../services';
 import { settingOf, useDay, useTraining, useWorkout, type Training, type Workout } from '../training';
 import { Choice } from '../ui/choice';
 import { Counter, TwoCounters } from '../ui/counter';
+import { asPast, Facts } from '../ui/facts';
 import { ChevronIcon, MinusIcon, PlusIcon, SwapIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
 import { NumberBox } from '../ui/number-box';
+import { hasProgression, Progression } from '../ui/progression';
+import { RemoveButton } from '../ui/remove-button';
 import { RepBar } from '../ui/rep-bar';
 import { ScreenHead } from '../ui/screen-head';
 import { SkillPanel } from '../ui/skill-panel';
@@ -148,6 +151,11 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
               <b>{editing === null ? setTitle(set, done, goal.sets) : `Correct set ${editing + 1}`}</b>
               {goal.sets > 0 && !set.warmup && `, ${aimText(goal)}`}
             </span>
+            {exercise.measure !== 'weight' && editing === null && hasProgression({ training, session, entry, exercise }) && (
+              <button type="button" className="text-button" onClick={() => document.getElementById('progression')?.scrollIntoView({ behavior: 'smooth' })}>
+                Progression
+              </button>
+            )}
             {exercise.measure === 'weight' && (
               <button
                 type="button"
@@ -191,6 +199,12 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
         )
       )}
       {entry.note && <p className="note soft">{entry.note}</p>}
+      {editing === null && (
+        <>
+          <Progression {...{ training, session, entry, exercise }} />
+          <RemoveButton {...{ workout, entry }} name={exercise.name} />
+        </>
+      )}
 
       <footer className="log-foot">
         {problem && (
@@ -244,38 +258,6 @@ function verdictOf(setting: Setting): string {
   if (exercise.measure !== 'weight') return `Done: ${text}`;
   const { kg, up } = targetKg({ ...setting, past: [asPast(setting)] });
   return kg === undefined ? text : `${text}. ${up ? 'Next time' : 'Stay at'} ${formatNumber(kg)} kg`;
-}
-
-const asPast = ({ entry, day, gym }: Setting): Past => ({
-  session: { id: day, day, title: '', entries: [], ...(gym && { gym }) },
-  entry,
-  sets: hardSets(entry.sets),
-});
-
-/** Record, last time and today, always for the level, band and machine on screen. */
-function Facts({ setting, set, goalLine, top }: { setting: Setting; set: LoggedSet; goalLine: string; top: number }) {
-  const { exercise, past, weights } = setting;
-  const like = likeOf(setting, set);
-  const record = recordLike([asPast(setting), ...past], exercise, like, weights);
-  const last = lastLike(past, exercise, like);
-  const target = targetKg(setting);
-  const isLift = exercise.measure === 'weight';
-  return (
-    <dl className="facts">
-      <div>
-        <dt>Record</dt>
-        <dd>{record ? setText(record.set, exercise) : 'None yet'}</dd>
-      </div>
-      <div>
-        <dt>Last time</dt>
-        <dd>{last ? setsText(last.sets, exercise, set.kg) : 'Not logged'}</dd>
-      </div>
-      <div>
-        <dt>{isLift && target.up ? `Today, +${formatNumber(stepOf(exercise))} kg` : 'Today'}</dt>
-        <dd>{isLift && target.kg !== undefined ? `${formatNumber(target.kg)} × ${formatNumber(top)}` : goalLine}</dd>
-      </div>
-    </dl>
-  );
 }
 
 type FormProps = {

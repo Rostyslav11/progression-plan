@@ -7,11 +7,25 @@ import type { Entry, Exercise, Goal, Plan, PlanDay, Session } from '@/shared/rec
 import { draftSet, likeOf, targetKg } from '@/shared/target';
 import { formatNumber } from '@/shared/text';
 import { goalText, setsText } from '@/shared/words';
-import { currentGym, entryState, hasSets, newSession, nextEntry, planDayOn, planWeek, sessionOn } from '@/shared/workout';
+import {
+  currentGym,
+  entryState,
+  hasSets,
+  isInPlan,
+  newSession,
+  nextEntry,
+  planDayOn,
+  planWeek,
+  putBack,
+  removeFromPlan,
+  sessionOn,
+  weekdayOf,
+} from '@/shared/workout';
 import { useInstalled } from '../install';
+import { forgetRemoved, offerUndo, useRemoved, type Removed } from '../removed';
 import { navigate } from '../router';
 import { useRecords, useServices, useToday } from '../services';
-import { settingOf, useDay, useTraining, useWorkout, type Training } from '../training';
+import { settingOf, takeOut, useDay, useTraining, useWorkout, type Training, type Workout } from '../training';
 import { HandstandFigure, MiniFigure } from '../ui/figure';
 import { CheckIcon, ChevronIcon, FileIcon, PhoneIcon, PlusIcon, ScaleIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
@@ -23,7 +37,9 @@ export function TodayScreen() {
   const today = useToday();
   const day = useDay();
   const training = useTraining();
-  const { session } = useWorkout(day, training);
+  const workout = useWorkout(day, training);
+  const [editing, setEditing] = useState(false);
+  const { session } = workout;
   const { plan } = training;
   const isToday = day === today;
   const isFuture = day > today;
@@ -37,18 +53,21 @@ export function TodayScreen() {
         <NothingPlanned day={day} today={today} training={training} />
       ) : (
         <section className="workout">
-          <h2>{session.title}</h2>
-          {isFuture ? <DoToday day={day} today={today} training={training} /> : null}
-          <Entries session={session} training={training} canLog={!isFuture} />
-          {!isFuture && (
-            <ScreenLink to={routeTo('/swap', { day })} className="row link-row add-row">
-              <PlusIcon size={22} />
-              <span>
-                <b>Add an exercise</b>
-              </span>
-            </ScreenLink>
-          )}
-          {hasSets(session) && (
+          <div className="list-head">
+            <h2>{session.title}</h2>
+            <button type="button" className="text-button" aria-pressed={editing} onClick={() => setEditing(!editing)}>
+              {editing ? 'Done' : 'Edit'}
+            </button>
+          </div>
+          {isFuture && !editing && <DoToday day={day} today={today} training={training} />}
+          {editing ? <EditEntries workout={workout} training={training} /> : <Entries session={session} training={training} canLog={!isFuture} />}
+          <ScreenLink to={routeTo('/swap', { day })} className="row link-row add-row">
+            <PlusIcon size={22} />
+            <span>
+              <b>Add an exercise</b>
+            </span>
+          </ScreenLink>
+          {hasSets(session) && !editing && (
             <ScreenLink to={routeTo('/done', { day })} className={nextEntry(session) || session.finished ? 'button quiet' : 'button'}>
               {session.finished ? 'See how it went' : 'Finish workout'}
             </ScreenLink>
@@ -56,6 +75,7 @@ export function TodayScreen() {
         </section>
       )}
       {isToday && <InstallHint />}
+      <UndoRemove workout={workout} training={training} />
     </main>
   );
 }
@@ -114,22 +134,98 @@ function Entries({ session, training, canLog }: { session: Session; training: Tr
         const content = entry === next ? <NextUp {...row} /> : <EntryRow {...row} />;
         return (
           <li key={entry.id}>
-            {canLog ? (
-              <ScreenLink
-                to={routeTo('/log', { day: session.day, entry: entry.id })}
-                className={entry === next ? 'next-up' : 'entry'}
-                data-skill={exercise.skill}
-                data-state={entryState(entry)}
-              >
-                {content}
-              </ScreenLink>
-            ) : (
-              <span className="entry">{content}</span>
-            )}
+            <ScreenLink
+              to={routeTo(canLog ? '/log' : '/exercise', { day: session.day, entry: entry.id })}
+              className={entry === next ? 'next-up' : 'entry'}
+              data-skill={exercise.skill}
+              data-state={entryState(entry)}
+            >
+              {content}
+            </ScreenLink>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+type EditProps = { workout: Workout; training: Training };
+
+/** The same list, with a way to take each exercise out. */
+function EditEntries({ workout, training }: EditProps) {
+  return (
+    <ul className="entries-list">
+      {workout.session.entries.map((entry) => {
+        const exercise = training.exercises.get(entry.exercise);
+        const name = exercise?.name ?? entry.exercise.replaceAll('-', ' ');
+        const logged = hardSets(entry.sets).length > 0 && exercise ? setsText(hardSets(entry.sets), exercise) : '';
+        return (
+          <li key={entry.id} className="row">
+            <span>
+              <b>{name}</b>
+              <small>{logged || (entry.goal && exercise && goalText(entry.goal, exercise)) || 'No sets yet'}</small>
+            </span>
+            <button type="button" className="chip" aria-label={`Remove ${name}`} onClick={() => void takeOut(workout, entry, name).then(offerUndo)}>
+              Remove
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** After an exercise was removed: take that back, or drop it from the plan as well. */
+function UndoRemove({ workout, training }: EditProps) {
+  const { store } = useServices();
+  const today = useToday();
+  const removed = useRemoved();
+  const [problem, setProblem] = useState(false);
+  if (!removed || removed.day !== workout.session.day) return null;
+  const { day, entry, index, name, planBefore } = removed;
+  const { plan } = training;
+  const exercise = training.exercises.get(entry.exercise);
+  const weekday = weekdayOf(day);
+  const sets = entry.sets.length;
+
+  async function run(work: Promise<void>, next: Removed | null) {
+    try {
+      await work;
+      if (next) offerUndo(next);
+      else forgetRemoved();
+    } catch {
+      setProblem(true);
+    }
+  }
+
+  async function undo() {
+    if (planBefore) await store.update('plan', 'app', () => planBefore);
+    await workout.update((session) => putBack(session, entry, index));
+  }
+
+  return (
+    <div role="status" className="undo">
+      <p>
+        <b>{name} removed</b>
+        {problem
+          ? 'This phone could not store it. Try again.'
+          : planBefore
+            ? `Not on any ${WEEKDAYS[weekday]} from now on`
+            : sets > 0 && `With ${sets === 1 ? '1 set' : `${sets} sets`}`}
+      </p>
+      <button type="button" className="chip" onClick={() => void run(undo(), null)}>
+        Undo
+      </button>
+      {plan && exercise && !planBefore && isInPlan(plan, weekday, exercise.id) && (
+        <button
+          type="button"
+          className="text-button"
+          onClick={() => void run(store.update('plan', 'app', (latest) => removeFromPlan(latest ?? plan, weekday, exercise, today)), { ...removed, planBefore: plan })}
+        >
+          Remove it from every {WEEKDAYS[weekday]}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -261,7 +357,7 @@ function NothingPlanned({ day, today, training }: DayProps) {
   const [choosing, setChoosing] = useState(false);
   const start = useStart(today, training);
   const { plan, exercises } = training;
-  if (day !== today) return <p className="empty">Nothing logged on this day</p>;
+  if (day !== today) return <p className="empty">{day > today ? 'Nothing planned for this day' : 'Nothing logged on this day'}</p>;
   if (exercises.size === 0) {
     return (
       <>

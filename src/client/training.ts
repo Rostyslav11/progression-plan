@@ -4,7 +4,8 @@ import { buildHistory, type History } from '@/shared/history';
 import { before } from '@/shared/summary';
 import type { Setting } from '@/shared/target';
 import type { Band, BodyWeight, Entry, Exercise, Machine, Plan, Session } from '@/shared/records';
-import { currentGym, newSession, planDayOn, planWeek, sessionOn } from '@/shared/workout';
+import { currentGym, newSession, planDayOn, planWeek, removeEntry, sessionOn } from '@/shared/workout';
+import type { Removed } from './removed';
 import { useQuery } from './router';
 import { useRecords, useServices, useToday } from './services';
 
@@ -61,6 +62,18 @@ export function useWorkout(day: Day, { sessions, plan, history }: Training): Wor
     [store, session],
   );
   return { session, saved: saved !== null, update };
+}
+
+/** Takes an exercise out of a workout and gives back what it takes to undo that. */
+export async function takeOut({ session, update }: Workout, entry: Entry, name: string): Promise<Removed> {
+  let removed: Removed = { day: session.day, entry, index: session.entries.indexOf(entry), name };
+  await update((current) => {
+    const index = current.entries.findIndex((item) => item.id === entry.id);
+    // The newest version, in case a set was saved a moment ago.
+    if (index >= 0) removed = { ...removed, entry: current.entries[index]!, index };
+    return removeEntry(current, entry.id);
+  });
+  return removed;
 }
 
 /** What the target rules need to know about one exercise of a workout. */

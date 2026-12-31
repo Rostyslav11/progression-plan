@@ -134,6 +134,12 @@ export const removeEntry = (session: Session, id: string): Session => ({
   entries: session.entries.filter((entry) => entry.id !== id),
 });
 
+/** Undoes `removeEntry`: the exercise goes back to its place, with its sets. */
+export function putBack(session: Session, entry: Entry, index: number): Session {
+  if (session.entries.some((item) => item.id === entry.id)) return session;
+  return { ...session, entries: [...session.entries.slice(0, index), entry, ...session.entries.slice(index)] };
+}
+
 export function doLater(session: Session, id: string): Session {
   const moved = session.entries.filter((entry) => entry.id === id);
   return { ...session, entries: [...session.entries.filter((entry) => entry.id !== id), ...moved] };
@@ -185,6 +191,19 @@ export function swapInPlan(plan: Plan, weekday: number, from: Exercise, to: Exer
         },
   );
   return { ...plan, days, changes: [...(plan.changes ?? []), { day: today, text: `${to.name} in place of ${from.name}` }] };
+}
+
+/** Takes an exercise off one weekday, for every week to come. */
+export const removeFromPlan = (plan: Plan, weekday: number, exercise: Exercise, today: Day): Plan => ({
+  ...plan,
+  days: plan.days.map((day) => (day.weekday === weekday ? { ...day, items: day.items.filter((item) => item.exercise !== exercise.id) } : day)),
+  changes: [...(plan.changes ?? []), { day: today, text: `${exercise.name} taken out` }],
+});
+
+/** The plan's line for an exercise, on this weekday or else on the first day that has it. */
+export function planItemFor(plan: Plan, weekday: number, exercise: string): PlanItem | null {
+  const days = [...plan.days].sort((a, b) => Number(b.weekday === weekday) - Number(a.weekday === weekday));
+  return days.flatMap((day) => day.items).find((item) => item.exercise === exercise) ?? null;
 }
 
 export const isInPlan = (plan: Plan | null, weekday: number, exercise: string): boolean =>

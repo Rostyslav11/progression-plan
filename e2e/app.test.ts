@@ -91,6 +91,24 @@ test('sign in, log offline, open offline, sync, and start fresh after signing ou
     await expect(page.getByText('New record, was 40 kg × 8')).toBeVisible();
     await button('Done').click();
     await expect(page.getByRole('link', { name: /Bench press/ })).toContainText('6 and 6');
+  });
+
+  await test.step('an exercise added by mistake goes out again, and undo brings back a wrong tap', async () => {
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
+    await page.getByRole('link', { name: 'Add an exercise' }).click();
+    await page.getByRole('button', { name: /^Pull-ups/ }).click();
+    await button('Add it').click();
+    await expect(page.getByRole('heading', { name: 'Pull-ups' })).toBeVisible();
+    await button('Remove from this workout').click();
+    await expect(page.getByText('Pull-ups removed')).toBeVisible();
+    await expect(page.getByRole('link', { name: /Pull-ups/ })).toHaveCount(0);
+    await button('Edit').click();
+    await button('Remove Bench press').click();
+    await expect(page.getByText('With 2 sets')).toBeVisible();
+    await button('Undo').click();
+    await button('Done').click();
+    await expect(page.getByRole('link', { name: /Bench press/ })).toContainText('6 and 6');
+    await expect(page.getByRole('link', { name: /Pull-ups/ })).toHaveCount(0);
     await page.getByRole('link', { name: 'More' }).click();
   });
 

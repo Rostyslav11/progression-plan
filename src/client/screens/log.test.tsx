@@ -232,6 +232,12 @@ describe('below the sets', () => {
     expect(screen.queryByRole('button', { name: 'Progression' })).toBeNull();
   });
 
+  it('says which muscles it is for', async () => {
+    await open('planche-hold');
+    expect(screen.getByRole('heading', { name: 'Planche hold' }).nextSibling?.textContent).toBe('Front delts');
+    expect(screen.getByRole('region', { name: 'Muscles' })).toBeTruthy();
+  });
+
   it('says so once every set got there', async () => {
     await open('planche-hold');
     await tap('Save set 1');

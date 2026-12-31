@@ -8,7 +8,7 @@ last_updated: 31-12-2026
 
 # Body weight
 
-On the Progress screen. One entry a day: the record's id is the day, so weighing in twice corrects the first. The day is the phone's calendar day, never UTC (`src/shared/dates.ts`).
+The Weight part of the Progress tab (`/weight`). One entry a day: the record's id is the day, so weighing in twice corrects the first. The day is the phone's calendar day, never UTC (`src/shared/dates.ts`).
 
 ## Logging
 
@@ -24,9 +24,10 @@ All in `src/shared/bodyweight.ts`.
 
 ## The chart
 
-`WeightChart` is plain SVG. The steel bar is the goal, which lives in the `settings` record. Touch or arrow keys read out one day. Averages use all entries, so the line does not start late at the edge of a shorter period.
+`WeightChart` is plain SVG and shares its parts with the other [charts](../training/progress.md). The steel bar is the goal, which lives in the `settings` record. Touch or arrow keys read out one day. Averages use all entries, so the line does not start late at the edge of a shorter period.
 
 ## Related Documentation
 
+- [Progress](../training/progress.md)
 - [Sync](../data-sync/sync.md)
 - [Look and Home Screen install](../app-shell/look-and-install.md)

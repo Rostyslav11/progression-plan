@@ -1,4 +1,5 @@
-import { goalsMove, moveUps, weekGoals } from '@/shared/progression';
+import { addDays, type Day } from '@/shared/dates';
+import { goalsMove, moveUps, weekGoals, type MoveUp } from '@/shared/progression';
 import type { Entry, Exercise, Session } from '@/shared/records';
 import { defaultGoal } from '@/shared/target';
 import { goalText } from '@/shared/words';
@@ -12,6 +13,17 @@ type Props = { training: Training; session: Session; entry: Entry; exercise: Exe
 export function upsOf({ training, session, entry, exercise }: Props) {
   const weeks = training.plan ? weekGoals(training.plan, weekdayOf(session.day), exercise.id) : [];
   return { weeks, ups: moveUps(settingOf(training, session, entry, exercise), entry.goal ?? defaultGoal(exercise), weeks) };
+}
+
+/** The same for an exercise outside of a workout, the way it was done last. */
+export function upsNow(training: Training, exercise: Exercise, today: Day) {
+  const last = training.history.get(exercise.id)?.[0];
+  if (!last) return [];
+  const { plan } = training;
+  const weeks = plan ? weekGoals(plan, weekdayOf(last.session.day), exercise.id) : [];
+  const goal = weeks.find((item) => item.week === (plan && planWeek(plan, today)))?.goal ?? last.entry.goal ?? defaultGoal(exercise);
+  const setting = settingOf(training, { id: today, day: addDays(today, 1), title: '', entries: [] }, { id: exercise.id, exercise: exercise.id, sets: [], goal }, exercise);
+  return moveUps(setting, goal, weeks);
 }
 
 /** Whether there is anything to say about where it is heading. */
@@ -35,12 +47,7 @@ export function Progression(props: Props) {
   return (
     <section className="progression" data-skill={exercise.skill} aria-labelledby="progression">
       <h2 id="progression">Progression</h2>
-      {ups.map((up) => (
-        <p key={up.when} className="move-up" data-ready={up.ready}>
-          <small>{up.ready ? 'You did it. Time for' : `When ${up.when}`}</small>
-          <b>{up.next}</b>
-        </p>
-      ))}
+      <MoveUps ups={ups} />
       {showWeeks && (
         <ol className="plan-weeks" aria-label="Week by week" style={{ gridTemplateRows: `repeat(${Math.ceil(weeks.length / 2)}, auto)` }}>
           {weeks.map(({ week, goal, light }) => (
@@ -58,6 +65,15 @@ export function Progression(props: Props) {
       {path.length > 0 && <Path exercise={exercise} path={path} />}
     </section>
   );
+}
+
+export function MoveUps({ ups }: { ups: readonly MoveUp[] }) {
+  return ups.map((up) => (
+    <p key={up.when} className="move-up" data-ready={up.ready}>
+      <small>{up.ready ? 'You did it. Time for' : `When ${up.when}`}</small>
+      <b>{up.next}</b>
+    </p>
+  ));
 }
 
 /** The steps from easy to hard. Tapping one says "this is where I am". */

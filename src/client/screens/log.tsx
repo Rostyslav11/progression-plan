@@ -16,6 +16,7 @@ import { Counter, TwoCounters } from '../ui/counter';
 import { asPast, Facts } from '../ui/facts';
 import { ChevronIcon, MinusIcon, PlusIcon, SwapIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
+import { TargetMuscles, targetText } from '../ui/muscle-map';
 import { NumberBox } from '../ui/number-box';
 import { hasProgression, Progression } from '../ui/progression';
 import { RemoveButton } from '../ui/remove-button';
@@ -121,7 +122,7 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
 
   return (
     <main className="screen log">
-      <ScreenHead title={exercise.name} fallback={routeTo('/', { day: session.day })}>
+      <ScreenHead title={exercise.name} detail={targetText(exercise)} fallback={routeTo('/', { day: session.day })}>
         <ScreenLink to={routeTo('/swap', { day: session.day, entry: entry.id })} className="icon-button" aria-label="Swap or skip">
           <SwapIcon />
         </ScreenLink>
@@ -202,6 +203,7 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
       {editing === null && (
         <>
           <Progression {...{ training, session, entry, exercise }} />
+          <TargetMuscles exercise={exercise} />
           <RemoveButton {...{ workout, entry }} name={exercise.name} />
         </>
       )}

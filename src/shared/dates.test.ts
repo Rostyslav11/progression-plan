@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysBetween, formatLong, formatShort, isDay, localDay } from './dates';
+import { addDays, daysBetween, formatLong, formatShort, formatShortWithYear, formatWithYear, isDay, localDay } from './dates';
 
 describe('days', () => {
   it('uses the calendar day where the phone is, not the one in London', () => {
@@ -23,5 +23,12 @@ describe('days', () => {
   it('writes days the way a person says them', () => {
     expect(formatLong('2027-01-01')).toBe('Friday 1 January');
     expect(formatShort('2027-01-01')).toBe('1 Jan');
+  });
+
+  it('adds the year once a day is far away', () => {
+    expect(formatWithYear('2026-12-25', '2027-01-01')).toBe('Friday 25 December');
+    expect(formatWithYear('2025-12-25', '2027-01-01')).toBe('Thursday 25 December 2025');
+    expect(formatShortWithYear('2026-12-25', '2027-01-01')).toBe('25 Dec');
+    expect(formatShortWithYear('2025-12-25', '2027-01-01')).toBe('25 Dec 2025');
   });
 });

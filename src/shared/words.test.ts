@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Exercise } from './records';
 import { toSlug, freeSlug, matches, formatNumber, parseAmount } from './text';
-import { aimText, clock, goalText, setsText, setText, shapeText } from './words';
+import { aimText, clock, daySetsText, fullSetText, goalText, setsText, setText, shapeText } from './words';
 import { allMachines, MACHINE_LIST } from './machines';
 import { harder } from './levels';
 
@@ -101,4 +101,17 @@ describe('the machine list', () => {
 it('never goes past the hardest level', () => {
   expect(harder('tuck', 1)).toBe('advanced-tuck');
   expect(harder('full', 1)).toBe('full');
+});
+
+it('names what the numbers of a set and of a whole day are', () => {
+  const press: Exercise = { id: 'press', name: 'Press', measure: 'weight' };
+  const pulls: Exercise = { id: 'pulls', name: 'Pull-ups', measure: 'weight', bodyweight: true };
+  const raises: Exercise = { id: 'raises', name: 'Raises', measure: 'reps', bent: true };
+  const hold: Exercise = { id: 'hold', name: 'Hold', measure: 'hold' };
+  expect([fullSetText({ reps: 6.5 }, raises), fullSetText({ reps: 1 }, raises), fullSetText({ kg: 40, reps: 8 }, press), fullSetText({ seconds: 6 }, hold)]).toEqual(['6.5 reps', '1 rep', '40 kg × 8', '6 s']);
+  expect(daySetsText([{ kg: 40, reps: 8 }, { kg: 40, reps: 7 }], press)).toBe('8 and 7 at 40 kg');
+  expect(daySetsText([{ kg: 40, reps: 8 }, { kg: 45, reps: 5 }], press)).toBe('40 × 8, 45 × 5');
+  expect(daySetsText([{ kg: 0, reps: 10 }, { kg: 0, reps: 9 }], pulls)).toBe('10 and 9 reps');
+  expect(daySetsText([{ reps: 4, bent: 1 }, { reps: 3 }], raises)).toBe('4 + 1, 3 reps');
+  expect(daySetsText([{ seconds: 6 }, { seconds: 5 }], hold)).toBe('6 and 5 s');
 });

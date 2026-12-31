@@ -1,71 +1,81 @@
-import { useState } from 'react';
-import { weeklyChange, weightAdvice } from '@/shared/bodyweight';
-import { addDays, formatLong, type Day } from '@/shared/dates';
-import { useRecords, useToday } from '../services';
-import { Choice } from '../ui/choice';
-import { Goal } from '../ui/goal';
-import { ChevronIcon } from '../ui/icons';
-import { WeightChart } from '../ui/weight-chart';
-import { WeightForm } from '../ui/weight-form';
+import { useMemo } from 'react';
+import { weeklyChange } from '@/shared/bodyweight';
+import { routeTo } from '@/shared/paths';
+import { overview, type Flag, type Standing } from '@/shared/progress';
+import type { Band } from '@/shared/records';
+import { fullSetText, shapeText } from '@/shared/words';
+import { useToday } from '../services';
+import { useTraining } from '../training';
+import { ChevronIcon, DownIcon, EqualIcon, PlusIcon, UpIcon } from '../ui/icons';
+import { ScreenLink } from '../ui/link';
+import { ProgressTabs } from '../ui/tabs';
 
-const RANGES = [
-  { value: 'month', label: '4 weeks', days: 28 },
-  { value: 'quarter', label: '3 months', days: 91 },
-  { value: 'all', label: 'All', days: Infinity },
-] as const;
-type Range = (typeof RANGES)[number]['value'];
+const GROUPS: { title: string; flags: Flag[]; Icon: typeof UpIcon }[] = [
+  { title: 'Up', flags: ['up'], Icon: UpIcon },
+  { title: 'Steady', flags: ['steady', 'stalled'], Icon: EqualIcon },
+  { title: 'Down', flags: ['down'], Icon: DownIcon },
+  { title: 'New', flags: ['new'], Icon: PlusIcon },
+];
 
+/** Every exercise, by where it is heading. What goes up is above the bar. */
 export function ProgressScreen() {
   const today = useToday();
-  const entries = useRecords('bodyweight');
-  const goalKg = useRecords('settings')[0]?.goalKg ?? null;
-  const [range, setRange] = useState<Range>('month');
-  const [picked, setPicked] = useState<Day | null>(null);
-
-  const days = RANGES.find((option) => option.value === range)!.days;
-  const from = days === Infinity ? '0000-01-01' : addDays(today, 1 - days);
-  const advice = weightAdvice(weeklyChange([...entries], today));
-  const newestFirst = [...entries].sort((a, b) => b.day.localeCompare(a.day));
+  const { history, exercises, weights, bands } = useTraining();
+  const { now, older } = useMemo(() => overview(history, exercises, weights, today), [history, exercises, weights, today]);
+  const isLosingWeight = (weeklyChange([...weights], today) ?? 0) < 0;
 
   return (
     <main className="screen">
-      <h1>Body weight</h1>
-      <WeightForm day={picked ?? today} onDay={(day) => setPicked(day === today ? null : day)} />
-      {entries.length > 0 && (
-        <section aria-labelledby="average">
-          <h2 id="average">7-day average</h2>
-          <Choice label="How far back" options={RANGES} value={range} onChange={setRange} />
-          {newestFirst.some((entry) => entry.day >= from) ? (
-            <WeightChart entries={entries} goalKg={goalKg} from={from} today={today} />
-          ) : (
-            <p className="empty">Nothing logged in this period. Choose a longer one.</p>
-          )}
-          <p className={advice.tone === 'warn' ? 'note warn' : 'note'}>{advice.text}</p>
-          <Goal goalKg={goalKg} />
-          <details className="entries">
-            <summary>
-              All weigh-ins ({entries.length})
-              <ChevronIcon size={20} />
-            </summary>
-            <ul>
-              {newestFirst.map((entry) => (
-                <li key={entry.day}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPicked(entry.day === today ? null : entry.day);
-                      window.scrollTo(0, 0);
-                    }}
-                  >
-                    <span>{formatLong(entry.day)}</span>
-                    <b>{entry.kg.toFixed(1)} kg</b>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </details>
-        </section>
+      <h1>Progress</h1>
+      <ProgressTabs current="/progress" />
+      {now.length + older.length === 0 && <p className="empty">Log an exercise twice, and you see here if it goes up</p>}
+      {GROUPS.map(({ title, flags, Icon }) => {
+        const list = flags.flatMap((flag) => now.filter((item) => item.flag === flag));
+        return (
+          <div key={title} className="standings">
+            {list.length > 0 && (
+              <section aria-label={title}>
+                <h2>{title}</h2>
+                <Standings {...{ list, bands, Icon }} />
+                {title === 'Steady' && isLosingWeight && <p className="note soft">Your weight is going down, so steady counts as good.</p>}
+              </section>
+            )}
+            {title === 'Up' && now.length > 0 && <div aria-hidden="true" className="bar" />}
+          </div>
+        );
+      })}
+      {older.length > 0 && (
+        <details className="entries">
+          <summary>
+            Not done for 4 weeks ({older.length})
+            <ChevronIcon size={20} />
+          </summary>
+          <Standings list={older} bands={bands} />
+        </details>
       )}
     </main>
+  );
+}
+
+function Standings({ list, bands, Icon }: { list: Standing[]; bands: readonly Band[]; Icon?: typeof UpIcon }) {
+  return (
+    <ul>
+      {list.map(({ exercise, set, note }) => (
+        <li key={exercise.id}>
+          <ScreenLink to={routeTo('/trend', { exercise: exercise.id })}>
+            {Icon && (
+              <i aria-hidden="true">
+                <Icon size={18} weight={2.6} />
+              </i>
+            )}
+            <span>
+              <b>{[exercise.name, shapeText(set, bands).toLowerCase()].filter(Boolean).join(', ')}</b>
+              {Icon && <small>{note}</small>}
+            </span>
+            <b>{fullSetText(set, exercise)}</b>
+          </ScreenLink>
+        </li>
+      ))}
+    </ul>
   );
 }

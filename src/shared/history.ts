@@ -64,7 +64,8 @@ export type Like = {
 /** A machine that was not written down may have been this one, so it does not split the history. */
 const sameWhenKnown = (a: string | undefined, b: string | undefined) => a === undefined || b === undefined || a === b;
 
-function comparable({ session, entry, sets }: Past, exercise: Exercise, like: Like): LoggedSet[] {
+/** The sets of one day that can be held against sets done like this. */
+export function comparable({ session, entry, sets }: Past, exercise: Exercise, like: Like): LoggedSet[] {
   if (!sameWhenKnown(entry.machine, like.machine)) return [];
   if (exercise.sameGymOnly && !sameWhenKnown(session.gym, like.gym)) return [];
   return sets.filter(

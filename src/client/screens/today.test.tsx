@@ -69,6 +69,15 @@ describe('today', () => {
     expect(store.get('session', today)).toMatchObject({ title: 'Workout', entries: [] });
   });
 
+  it('counts the sets of this week and leads to the muscles', async () => {
+    await renderTrained(<TodayScreen />, '/', async (store) => {
+      await store.save('session', today, { ...lastWeek(today), id: today, day: today });
+    });
+    const link = screen.getByRole('link', { name: /Sets per muscle this week/ });
+    expect(link.textContent).toContain('7 of 49 sets done');
+    expect(link.getAttribute('href')).toBe('/muscles');
+  });
+
   it('leaves out the install hint once installed', async () => {
     stubMedia('(display-mode: standalone)');
     await renderTrained(<TodayScreen />);

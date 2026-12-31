@@ -42,6 +42,14 @@ describe('an exercise on a coming day', () => {
     expect(screen.getByText('A lighter band, then none')).toBeTruthy();
   });
 
+  it('says which muscles it is for', async () => {
+    await open('bench-press');
+    expect(screen.getByRole('heading', { name: 'Bench press' }).nextSibling?.textContent).toBe('Chest');
+    const muscles = within(screen.getByRole('region', { name: 'Muscles' }));
+    expect(muscles.getByText('Works most').nextSibling?.textContent).toBe('Chest');
+    expect(muscles.getByText('Helping').nextSibling?.textContent).toBe('Front delts');
+  });
+
   it('leaves the weeks out when they all ask for the same', async () => {
     await open('bench-press');
     expect(screen.getByText('That day, +2.5 kg')).toBeTruthy();

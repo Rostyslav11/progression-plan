@@ -6,6 +6,7 @@ import { routeTo } from '@/shared/paths';
 import type { Entry, Exercise, Goal, Plan, PlanDay, Session } from '@/shared/records';
 import { draftSet, likeOf, targetKg } from '@/shared/target';
 import { formatNumber } from '@/shared/text';
+import { setsOfWeek } from '@/shared/volume';
 import { goalText, setsText } from '@/shared/words';
 import {
   currentGym,
@@ -22,6 +23,7 @@ import {
   putBack,
   removeFromPlan,
   sessionOn,
+  weekAround,
   WEEKDAYS,
   weekdayOf,
 } from '@/shared/workout';
@@ -77,6 +79,7 @@ export function TodayScreen() {
           )}
         </section>
       )}
+      {weekAround(today).includes(day) && !editing && <WeekSets training={training} today={today} />}
       {isToday && <InstallHint />}
       <UndoRemove workout={workout} training={training} />
     </main>
@@ -104,7 +107,7 @@ function Header({ day, today, plan, estimated }: { day: Day; today: Day; plan: P
         </label>
       </div>
       {day === today ? (
-        <ScreenLink to="/progress" className="chip">
+        <ScreenLink to="/weight" className="chip">
           <ScaleIcon size={20} />
           {weight ? `${weight.kg.toFixed(1)} kg` : 'Weigh in'}
         </ScreenLink>
@@ -149,6 +152,21 @@ function Entries({ session, training, canLog }: { session: Session; training: Tr
         );
       })}
     </ul>
+  );
+}
+
+/** How much of this week's work is done, and the way to see it by muscle. */
+function WeekSets({ training: { sessions, plan, exercises }, today }: { training: Training; today: Day }) {
+  const { done, planned } = setsOfWeek(sessions, plan, exercises, today);
+  if (done + planned === 0) return null;
+  return (
+    <ScreenLink to="/muscles" className="row link-row week-sets">
+      <span>
+        <b>Sets per muscle this week</b>
+        <small>{planned > 0 ? `${formatNumber(done)} of ${formatNumber(planned)} sets done` : `${formatNumber(done)} sets done`}</small>
+      </span>
+      <ChevronIcon size={20} />
+    </ScreenLink>
   );
 }
 

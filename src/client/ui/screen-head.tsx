@@ -5,18 +5,23 @@ import { BackIcon } from './icons';
 
 type Props = {
   title: string;
+  /** A few words under the title. */
+  detail?: string | undefined;
   /** Where "back" leads when the app was opened right on this screen. */
   fallback: Route;
   children?: ReactNode;
 };
 
-export function ScreenHead({ title, fallback, children }: Props) {
+export function ScreenHead({ title, detail, fallback, children }: Props) {
   return (
     <header className="head">
       <button type="button" className="icon-button" aria-label="Back" onClick={() => goBack(fallback)}>
         <BackIcon />
       </button>
-      <h1>{title}</h1>
+      <div>
+        <h1>{title}</h1>
+        {detail && <small>{detail}</small>}
+      </div>
       {children}
     </header>
   );

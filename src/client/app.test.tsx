@@ -80,12 +80,14 @@ describe('moving around', () => {
     await signedInBefore();
     await openApp();
     await userEvent.click(await screen.findByRole('link', { name: 'Progress' }));
-    expect(screen.getByRole('heading', { name: 'Body weight' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Progress' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('link', { name: 'Weight' }));
+    expect(screen.getByRole('textbox', { name: 'Weight in kilograms' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Progress' }).getAttribute('aria-current')).toBe('page');
     await userEvent.click(screen.getByRole('link', { name: 'More' }));
     expect(window.location.pathname).toBe('/more');
     act(() => window.history.back());
-    expect(await screen.findByRole('heading', { name: 'Body weight' })).toBeTruthy();
+    expect(await screen.findByRole('textbox', { name: 'Weight in kilograms' })).toBeTruthy();
   });
 
   it('leaves a click with a modifier key to the browser', async () => {

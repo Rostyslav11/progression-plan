@@ -32,5 +32,15 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
 /** "Friday 1 January" */
 export const formatLong = (day: Day): string => longFormat.format(toMs(day)).replace(',', '');
 
+/** Last December needs no year in January, but the one before does. */
+const NEAR_DAYS = 300;
+const yearWhenFar = (day: Day, today: Day) => (Math.abs(daysBetween(day, today)) < NEAR_DAYS ? '' : ` ${day.slice(0, 4)}`);
+
+/** "Friday 1 January", and "Friday 1 January 2027" when that is long ago. */
+export const formatWithYear = (day: Day, today: Day): string => formatLong(day) + yearWhenFar(day, today);
+
 /** "1 Jan" */
 export const formatShort = (day: Day): string => shortFormat.format(toMs(day));
+
+/** "1 Jan", and "1 Jan 2027" when that is long ago. */
+export const formatShortWithYear = (day: Day, today: Day): string => formatShort(day) + yearWhenFar(day, today);

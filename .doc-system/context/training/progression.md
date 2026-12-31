@@ -8,7 +8,7 @@ last_updated: 31-12-2026
 
 # Progression
 
-Says what comes after today, for one exercise. It stands below the sets on `/log`, on `/exercise` for a coming day, and its finished steps show under "Next time" on `/done`. The rules are in `src/shared/progression.ts`, the section in `src/client/ui/progression.tsx`.
+Says what comes after today, for one exercise. It stands below the sets on `/log`, on `/exercise` for a coming day, and its finished steps show under "Next time" on `/done`. The Skills part of [Progress](progress.md) shows the next step of every skill together, and `/trend` that of one exercise. The rules are in `src/shared/progression.ts`, the section in `src/client/ui/progression.tsx`.
 
 ## What moves an exercise up
 
@@ -33,6 +33,7 @@ The bar is the highest target in the plan's weeks, so an early easy week does no
 
 ## Related Documentation
 
+- [Progress](progress.md)
 - [Logging a workout](logging.md)
 - [Targets and records](targets-and-records.md)
 - [Exercises, plan, machines and bands](exercises-and-plan.md)

@@ -32,3 +32,13 @@ export function parseAmount(text: string): number | null {
   const cleaned = text.trim().replace(',', '.');
   return /^\d{1,3}(\.\d{0,2})?$/.test(cleaned) ? Number(cleaned) : null;
 }
+
+/** "1 week", "3 weeks" */
+export const counted = (count: number, thing: string): string => `${count} ${thing}${count === 1 ? '' : 's'}`;
+
+/** "Chest, front delts and triceps" */
+export function listText(items: readonly string[]): string {
+  const [first = '', ...rest] = items.map((item, index) => (index === 0 ? item : item.toLowerCase()));
+  const last = rest.pop();
+  return last === undefined ? first : `${[first, ...rest].join(', ')} and ${last}`;
+}

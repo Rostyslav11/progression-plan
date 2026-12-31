@@ -15,6 +15,14 @@ export function setText(set: LoggedSet, exercise: Exercise, short = false): stri
   return `${n(set.kg)}${short ? '' : ' kg'} × ${repsOf(set)}`;
 }
 
+const withReps = (text: string) => `${text} ${text === '1' ? 'rep' : 'reps'}`;
+
+/** The same with "reps" where a number alone says too little: "6.5 reps". */
+export const fullSetText = (set: LoggedSet, exercise: Exercise): string => {
+  const text = setText(set, exercise);
+  return exercise.measure === 'reps' ? withReps(text) : text;
+};
+
 const listOf = (parts: string[]) => (parts.length === 2 ? parts.join(' and ') : parts.join(', '));
 
 /**
@@ -32,6 +40,14 @@ export function setsText(sets: readonly LoggedSet[], exercise: Exercise, nowKg?:
     return `${listOf(sets.map((set) => n(set.seconds ?? 0)))} s`;
   }
   return sets.map((set) => setText(set, exercise, true)).join(', ');
+}
+
+/** All sets of a day on their own: "7.6 and 6 at 30 kg", "6 and 5 reps", "6, 6, 5 s" */
+export function daySetsText(sets: readonly LoggedSet[], exercise: Exercise): string {
+  const text = setsText(sets, exercise);
+  const kg = sets[0]?.kg;
+  if (exercise.measure === 'hold' || sets.some((set) => set.kg !== kg || set.stack !== undefined)) return text;
+  return kg ? `${text} at ${n(kg)} kg` : withReps(text);
 }
 
 /** "2 × 5–8", "3 × 6 s", "10 min" */

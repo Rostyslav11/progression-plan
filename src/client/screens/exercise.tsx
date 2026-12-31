@@ -4,6 +4,7 @@ import { goalText } from '@/shared/words';
 import { useQuery } from '../router';
 import { settingOf, useDay, useTraining, useWorkout } from '../training';
 import { Facts } from '../ui/facts';
+import { TargetMuscles, targetText } from '../ui/muscle-map';
 import { Progression } from '../ui/progression';
 import { RemoveButton } from '../ui/remove-button';
 import { ScreenHead } from '../ui/screen-head';
@@ -31,10 +32,11 @@ export function ExerciseScreen() {
   const machine = training.machines.find((item) => item.id === entry.machine);
   return (
     <main className="screen tall">
-      <ScreenHead title={exercise.name} fallback={home} />
+      <ScreenHead title={exercise.name} detail={targetText(exercise)} fallback={home} />
       <Facts setting={setting} set={draftSet(setting)} goalLine={goalText(goal, exercise)} top={goal.to} today="That day" />
       {(machine || entry.note) && <p className="note soft">{[machine?.name, machine?.setup, entry.note].filter(Boolean).join('. ')}</p>}
       <Progression {...{ training, session, entry, exercise }} />
+      <TargetMuscles exercise={exercise} />
       <RemoveButton {...{ workout, entry }} name={exercise.name} />
     </main>
   );

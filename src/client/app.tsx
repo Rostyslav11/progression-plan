@@ -9,13 +9,17 @@ import { DataScreen } from './screens/data';
 import { DoneScreen } from './screens/done';
 import { ExerciseScreen } from './screens/exercise';
 import { InstallScreen } from './screens/install';
+import { SkillsScreen } from './screens/skills';
 import { LogScreen } from './screens/log';
 import { MachinesScreen } from './screens/machines';
 import { MoreScreen } from './screens/more';
+import { MusclesScreen } from './screens/muscles';
 import { ProgressScreen } from './screens/progress';
 import { SignInScreen } from './screens/sign-in';
 import { SwapScreen } from './screens/swap';
 import { TodayScreen } from './screens/today';
+import { TrendScreen } from './screens/trend';
+import { WeightScreen } from './screens/weight';
 import { WorkoutsScreen } from './screens/workouts';
 import { ServicesContext, useSyncState, type Services } from './services';
 import { Store } from './store';
@@ -105,6 +109,10 @@ const SCREENS: Record<Exclude<AppPath, '/install'>, () => ReactNode> = {
   '/done': DoneScreen,
   '/workouts': WorkoutsScreen,
   '/progress': ProgressScreen,
+  '/trend': TrendScreen,
+  '/skills': SkillsScreen,
+  '/muscles': MusclesScreen,
+  '/weight': WeightScreen,
   '/more': MoreScreen,
   '/data': DataScreen,
 };

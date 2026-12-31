@@ -11,7 +11,7 @@ export const MUSCLES = {
   biceps: 'Biceps',
   triceps: 'Triceps',
   forearms: 'Forearms',
-  core: 'Abs, core',
+  core: 'Core',
   glutes: 'Glutes',
   quads: 'Quads',
   hamstrings: 'Hamstrings',

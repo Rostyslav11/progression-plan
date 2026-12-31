@@ -69,6 +69,15 @@ describe('today', () => {
     expect(store.get('session', today)).toMatchObject({ title: 'Workout', entries: [] });
   });
 
+  it('counts the sets of this week and leads to the muscles', async () => {
+    await renderTrained(<TodayScreen />, '/', async (store) => {
+      await store.save('session', today, { ...lastWeek(today), id: today, day: today });
+    });
+    const link = screen.getByRole('link', { name: /Sets per muscle this week/ });
+    expect(link.textContent).toContain('7 of 49 sets done');
+    expect(link.getAttribute('href')).toBe('/muscles');
+  });
+
   it('leaves out the install hint once installed', async () => {
     stubMedia('(display-mode: standalone)');
     await renderTrained(<TodayScreen />);
@@ -180,8 +189,9 @@ describe('changing the list', () => {
     expect(planned().filter((count) => count === 3)).toHaveLength(1);
     expect(store.get('plan', 'app')?.changes).toEqual([{ day: today, text: 'Leg press taken out' }]);
     await userEvent.click(button('Undo'));
-    await waitFor(() => expect(store.get('plan', 'app')).toEqual(plan));
-    expect(names(store, day)).toEqual(['planche-hold', 'lever-raises', 'bench-press', 'leg-press']);
+    // The plan comes back first, then the workout.
+    await waitFor(() => expect(names(store, day)).toEqual(['planche-hold', 'lever-raises', 'bench-press', 'leg-press']));
+    expect(store.get('plan', 'app')).toEqual(plan);
   });
 
   it('forgets what was removed once another screen opens', async () => {

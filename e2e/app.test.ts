@@ -42,7 +42,7 @@ test('sign in, log offline, open offline, sync, and start fresh after signing ou
     await weightBox(page).fill('71,2');
     await page.getByRole('button', { name: 'Save weight' }).click();
     await expect(page.getByText(/^Saved for/)).toBeVisible();
-    await page.goto('/progress');
+    await page.goto('/weight');
     await expect(weightBox(page)).toHaveValue('71.2');
     await page.getByRole('link', { name: 'More' }).click();
     await expect(page.getByText('1 entry only on this phone. No connection.')).toBeVisible();

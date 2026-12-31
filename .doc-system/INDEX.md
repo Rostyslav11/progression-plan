@@ -13,7 +13,7 @@ renamed, or removed; don't hand-edit it otherwise.
 | [body-weight](context/body-weight/) | Weigh-ins, 7-day average, weekly change and warning, goal, weight chart |
 | [data-sync](context/data-sync/) | Records, phone database, outbox, `/api/sync`, conflict rules, Postgres tables |
 | [sign-in](context/sign-in/) | Passkeys, setup code, sessions, cookies, origin checks |
-| [training](context/training/) | Logging sets, removing exercises, targets and records, progressions, exercises, plan, machines, bands, past workouts, loading an old log and saving a copy |
+| [training](context/training/) | Logging sets, removing exercises, targets and records, progressions, what goes up or down, skills, sets per muscle, exercises, plan, machines, bands, past workouts, loading an old log and saving a copy |
 
 **Loose docs** (directly under `context/`, no domain folder): _none yet._
 

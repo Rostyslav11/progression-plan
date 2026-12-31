@@ -327,8 +327,10 @@ button:disabled {
   background: var(--card);
 }
 
-.choice button {
+.choice :is(button, a) {
+  display: grid;
   flex: 1;
+  place-items: center;
   min-height: 44px;
   padding: 0 8px;
   border: 0;
@@ -337,9 +339,11 @@ button:disabled {
   font-size: 15px;
   font-weight: 700;
   color: var(--soft);
+  text-align: center;
+  text-decoration: none;
 }
 
-.choice button[aria-pressed='true'] {
+.choice :is([aria-pressed='true'], [aria-current]) {
   background: var(--raised);
   color: var(--ink);
 }
@@ -565,6 +569,19 @@ small.warn {
   stroke-width: 2;
 }
 
+.chart-label,
+.chart-mark + text {
+  paint-order: stroke;
+  stroke: var(--ground);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+
+.chart-mark {
+  stroke: var(--soft);
+  stroke-dasharray: 2 5;
+}
+
 .chart-cursor {
   stroke: var(--soft);
 }
@@ -644,8 +661,17 @@ small.warn {
   margin: 0 -12px;
 }
 
-.head h1 {
+.head > div {
   flex: 1;
+  min-width: 0;
+}
+
+.head small {
+  display: block;
+  margin-top: 2px;
+}
+
+.head h1 {
   font-size: 21px;
   line-height: 1.15;
   font-weight: 750;
@@ -944,6 +970,10 @@ small.warn {
 
 .add-row {
   min-height: 56px;
+}
+
+.week-sets {
+  min-height: 64px;
 }
 
 .card-row {
@@ -1830,6 +1860,332 @@ button.row {
   height: 28px;
   border-radius: 14px;
   box-shadow: 0 0 0 1px var(--soft);
+}
+
+/* Progress */
+
+.standings:empty {
+  display: none;
+}
+
+.standings .bar {
+  margin: 14px -20px 0;
+}
+
+.standings li + li {
+  border-top: 1px solid var(--line);
+}
+
+.standings li a,
+.entries li a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.entries li a {
+  min-height: 48px;
+}
+
+.standings li i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--raised);
+}
+
+:is(.standings, .entries) li a > span {
+  flex: 1;
+  min-width: 0;
+}
+
+:is(.standings, .entries) li a :is(b, small) {
+  display: block;
+}
+
+:is(.standings, .entries) li a span b {
+  line-height: 1.2;
+}
+
+:is(.standings, .entries) li a > b {
+  max-width: 45%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.standing-line b {
+  margin-right: 4px;
+}
+
+.details {
+  margin: 0;
+}
+
+.details > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.details > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.details dt {
+  color: var(--soft);
+}
+
+.details dd {
+  flex: none;
+  max-width: 65%;
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.legend {
+  display: flex;
+  gap: 18px;
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend i {
+  width: 14px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--ink);
+}
+
+:is(.legend, .muscle-bar) i[data-part='skills'] {
+  background: var(--dot);
+}
+
+:is(.legend, .muscle-bar) i[data-part='planned'] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.muscles > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.muscles button {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.muscles button:disabled {
+  color: var(--soft);
+}
+
+.muscles[data-planned='true'] button {
+  grid-template-columns: 96px minmax(0, 1fr) 76px;
+}
+
+.muscles .amount {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--soft);
+}
+
+.muscles .amount b {
+  color: var(--ink);
+}
+
+.muscles button:disabled .amount b {
+  color: var(--soft);
+}
+
+.week-bars {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: end;
+  gap: 8px;
+  padding: 6px 0 12px;
+}
+
+.week-bars li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.week-bars i {
+  width: 100%;
+  max-width: 34px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--dot);
+}
+
+.week-bars li:last-child i {
+  background: var(--ink);
+}
+
+.week-bars small {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* The body from both sides, with the muscles lit that count */
+
+.body-map {
+  --lit: var(--skill, var(--ink));
+  --unlit: var(--line);
+
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 8px 0 16px;
+}
+
+.body-map svg {
+  width: min(38%, 150px);
+  height: auto;
+  fill: var(--unlit);
+}
+
+.targets {
+  margin-top: 28px;
+}
+
+.targets dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.targets dt {
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.targets dd {
+  margin: 1px 0 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.skill-cards {
+  display: grid;
+  gap: 10px;
+}
+
+.skill-cards a {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.skill-cards .mini-figure {
+  width: 72px;
+  height: 44px;
+  overflow: visible;
+  color: var(--skill);
+}
+
+.skill-cards :is(b, small) {
+  display: block;
+}
+
+.skill-cards .move-up {
+  margin: 12px 0 0;
+}
+
+.skill-cards .move-up b {
+  font-size: 17px;
+}
+
+.muscles .note {
+  margin-bottom: 12px;
+}
+
+.muscle-bar {
+  display: flex;
+  gap: 2px;
+  height: 16px;
+}
+
+.muscle-bar i {
+  background: var(--ink);
+}
+
+.muscle-bar i:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.ladder {
+  display: grid;
+  gap: 4px;
+}
+
+.ladder li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 10px 14px;
+  border-radius: 16px;
+}
+
+.ladder .mini-figure {
+  width: 84px;
+  height: 40px;
+  overflow: visible;
+  color: var(--dot);
+}
+
+.ladder li[data-reached='true'] .mini-figure {
+  color: var(--skill);
+}
+
+.ladder li[aria-current] {
+  background: var(--skill-ground);
+}
+
+.ladder small,
+.ladder b {
+  display: block;
+}
+
+.ladder li > span {
+  font-size: 14px;
+  font-weight: 700;
 }
 
 /* After the workout, and looking back */

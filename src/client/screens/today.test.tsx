@@ -189,8 +189,9 @@ describe('changing the list', () => {
     expect(planned().filter((count) => count === 3)).toHaveLength(1);
     expect(store.get('plan', 'app')?.changes).toEqual([{ day: today, text: 'Leg press taken out' }]);
     await userEvent.click(button('Undo'));
-    await waitFor(() => expect(store.get('plan', 'app')).toEqual(plan));
-    expect(names(store, day)).toEqual(['planche-hold', 'lever-raises', 'bench-press', 'leg-press']);
+    // The plan comes back first, then the workout.
+    await waitFor(() => expect(names(store, day)).toEqual(['planche-hold', 'lever-raises', 'bench-press', 'leg-press']));
+    expect(store.get('plan', 'app')).toEqual(plan);
   });
 
   it('forgets what was removed once another screen opens', async () => {

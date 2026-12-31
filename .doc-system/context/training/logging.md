@@ -1,6 +1,6 @@
 ---
 name: logging
-description: Logging a workout — session record, Today and LogScreen, set forms (RepBar, SkillPanel, TwoCounters), rest and hold timer, swap, skip, remove and undo, done screen, pain, old unsure lines
+description: Logging a workout — session record, Today and LogScreen, set forms (RepBar, SkillPanel, TwoCounters), rest and hold timer, swap, skip, reorder, remove and undo, done screen, pain, old unsure lines
 tags: [training, logging, fullstack]
 scope: fullstack
 last_updated: 31-12-2026
@@ -39,8 +39,10 @@ Edits are small pure functions in `workout.ts` (`addSet`, `skipEntry`, `doLater`
 
 ## Changing the list
 
-"Edit" beside the workout's title shows a "Remove" button on every exercise. "Remove from this workout" at the bottom of an exercise does the same. "Add an exercise" and "Edit" also work on past and coming days.
+"Edit" beside the workout's title shows a grip and a "Remove" button on every exercise. "Remove from this workout" at the bottom of an exercise does the same. "Add an exercise" and "Edit" also work on past and coming days.
 
+- Dragging a row by its grip changes the order of that day only. "Use this order every Monday" gives it to the plan as well (`orderInPlan`). Exercises that are only in the plan keep their place there.
+- `SortList` (`src/client/ui/sort-list.tsx`) is the draggable list: it writes the movement straight to the rows, scrolls the page near the edges, and also takes the arrow keys.
 - Removing takes the sets with it, so it offers "Undo" (`src/client/removed.ts`), which puts the exercise back in its old place. The offer goes when another screen opens.
 - An exercise that is in the plan can then be taken out of every such weekday (`removeFromPlan`). Undo restores the plan too.
 - An exercise that was never logged and is not in the plan can be deleted from the list in `/swap`. Any other stays, because old workouts point at it.

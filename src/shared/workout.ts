@@ -4,6 +4,9 @@ import type { Entry, Exercise, Goal, LoggedSet, Plan, PlanDay, PlanItem, Session
 import { defaultGoal } from './target';
 import { freeSlug } from './text';
 
+/** By number: 1 is Monday, 7 is Sunday. */
+export const WEEKDAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
 /** 1 is Monday, 7 is Sunday. */
 export const weekdayOf = (day: Day): number => ((((daysBetween('2024-01-01', day) % 7) + 7) % 7) + 1);
 
@@ -140,10 +143,19 @@ export function putBack(session: Session, entry: Entry, index: number): Session 
   return { ...session, entries: [...session.entries.slice(0, index), entry, ...session.entries.slice(index)] };
 }
 
-export function doLater(session: Session, id: string): Session {
-  const moved = session.entries.filter((entry) => entry.id === id);
-  return { ...session, entries: [...session.entries.filter((entry) => entry.id !== id), ...moved] };
+/** Puts one thing of a list at another place. */
+export function moved<T>(list: readonly T[], from: number, to: number): T[] {
+  const item = list[from];
+  const rest = list.filter((_, index) => index !== from);
+  return item === undefined ? rest : [...rest.slice(0, to), item, ...rest.slice(to)];
 }
+
+export const moveEntry = (session: Session, id: string, to: number): Session => {
+  const from = session.entries.findIndex((entry) => entry.id === id);
+  return from < 0 ? session : { ...session, entries: moved(session.entries, from, to) };
+};
+
+export const doLater = (session: Session, id: string): Session => moveEntry(session, id, session.entries.length - 1);
 
 /** Another exercise keeps the number of sets. The reps stay too when both count the same thing. */
 function goalAfterSwap(goal: Goal | undefined, from: Exercise | undefined, to: Exercise): Goal {
@@ -199,6 +211,32 @@ export const removeFromPlan = (plan: Plan, weekday: number, exercise: Exercise, 
   days: plan.days.map((day) => (day.weekday === weekday ? { ...day, items: day.items.filter((item) => item.exercise !== exercise.id) } : day)),
   changes: [...(plan.changes ?? []), { day: today, text: `${exercise.name} taken out` }],
 });
+
+/**
+ * The plan's exercises of a weekday in the order of this workout. One that is only in the plan
+ * keeps its place, and one that is only in the workout does not count.
+ */
+function reordered(plan: Plan, weekday: number, session: Session): PlanItem[] | null {
+  const items = plan.days.find((day) => day.weekday === weekday)?.items ?? [];
+  const at = (item: PlanItem) => session.entries.findIndex((entry) => entry.exercise === item.exercise);
+  const inBoth = items.filter((item) => at(item) >= 0).sort((a, b) => at(a) - at(b));
+  const next = items.map((item) => (at(item) >= 0 ? inBoth.shift()! : item));
+  return next.some((item, index) => item !== items[index]) ? next : null;
+}
+
+export const hasOwnOrder = (plan: Plan | null, session: Session): boolean => plan !== null && reordered(plan, weekdayOf(session.day), session) !== null;
+
+/** Gives a weekday the order of this workout, for every week to come. */
+export function orderInPlan(plan: Plan, session: Session, today: Day): Plan {
+  const weekday = weekdayOf(session.day);
+  const items = reordered(plan, weekday, session);
+  if (!items) return plan;
+  return {
+    ...plan,
+    days: plan.days.map((day) => (day.weekday === weekday ? { ...day, items } : day)),
+    changes: [...(plan.changes ?? []), { day: today, text: `New order on ${WEEKDAYS[weekday]}` }],
+  };
+}
 
 /** The plan's line for an exercise, on this weekday or else on the first day that has it. */
 export function planItemFor(plan: Plan, weekday: number, exercise: string): PlanItem | null {

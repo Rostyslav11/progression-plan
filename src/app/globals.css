@@ -1406,6 +1406,105 @@ button.row {
 
 /* Changing the list of a day */
 
+.only-heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sort-list {
+  position: relative;
+}
+
+.sort-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 68px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.sort-list li:first-child {
+  border-top-color: transparent;
+}
+
+.sort-list li > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.sort-list li :is(b, small) {
+  display: block;
+}
+
+.sort-list li b {
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.sort-list .chip {
+  flex: none;
+}
+
+/* The whole left edge takes hold of a row, and only there a finger does not scroll. */
+.grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  width: 48px;
+  min-height: 48px;
+  margin: 0 0 0 -12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.sort-list[data-moving] li {
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.sort-list li[data-held] {
+  position: relative;
+  z-index: 1;
+  border-color: transparent;
+  border-radius: 14px;
+  background: var(--raised);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+}
+
+.sort-list li[data-held='finger'] {
+  transition: none;
+}
+
+.sort-list li[data-held] .chip {
+  background: none;
+}
+
+.sort-list li[data-held] .grip {
+  color: var(--ink);
+  cursor: grabbing;
+}
+
+.keep-order {
+  align-self: flex-start;
+  margin: 8px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sort-list[data-moving] li {
+    transition: none;
+  }
+}
+
 .list-head {
   display: flex;
   align-items: center;

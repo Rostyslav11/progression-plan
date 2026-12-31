@@ -40,6 +40,11 @@ export const PlusIcon = (props: Props) => (
     <path d="M12 5v14M5 12h14" />
   </Icon>
 );
+export const GripIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M5 9h14M5 15h14" />
+  </Icon>
+);
 export const MinusIcon = (props: Props) => (
   <Icon {...props}>
     <path d="M5 12h14" />

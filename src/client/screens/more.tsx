@@ -6,8 +6,16 @@ import type { StoreSummary } from '../store';
 import type { SyncState } from '../syncer';
 import { readTheme, setTheme, THEMES, type Theme } from '../theme';
 import { Choice } from '../ui/choice';
-import { ChevronIcon, CloudIcon, PhoneIcon } from '../ui/icons';
+import type { AppPath } from '@/shared/paths';
+import { BandIcon, ChevronIcon, CloudIcon, DumbbellIcon, FileIcon, ListIcon, PhoneIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
+
+const LINKS: { to: AppPath; title: string; detail: string; Icon: typeof ListIcon }[] = [
+  { to: '/workouts', title: 'Past workouts', detail: 'Look back and correct', Icon: ListIcon },
+  { to: '/machines', title: 'Your machines', detail: 'What your gym has, with your settings', Icon: DumbbellIcon },
+  { to: '/bands', title: 'Your bands', detail: 'From light to strong', Icon: BandIcon },
+  { to: '/data', title: 'Your data', detail: 'Load a file or save a copy', Icon: FileIcon },
+];
 
 const timeFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const entriesText = (count: number) => (count === 1 ? '1 entry' : `${count} entries`);
@@ -84,6 +92,16 @@ export function MoreScreen() {
             </button>
           )}
         </div>
+        {LINKS.map(({ to, title, detail, Icon }) => (
+          <ScreenLink key={to} to={to} className="row link-row">
+            <Icon />
+            <span>
+              <b>{title}</b>
+              <small>{detail}</small>
+            </span>
+            <ChevronIcon size={20} />
+          </ScreenLink>
+        ))}
         <ScreenLink to="/install" className="row link-row">
           <PhoneIcon />
           <span>

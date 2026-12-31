@@ -11,7 +11,8 @@ last_updated: 31-12-2026
 The app has to open in a gym with no signal. So every screen is **the same static page**, with no personal data in it. The browser gets the page, then `src/client/app.tsx` picks the screen from the address.
 
 - `APP_PATHS` in `src/shared/paths.ts` lists the screens. `next.config.ts` rewrites each of them to `/`. A new screen needs an entry there and a line in `app.tsx`.
-- `src/client/router.ts` switches screens with `history.pushState`. Never use `next/link` between screens: it asks the server.
+- `src/client/router.ts` switches screens with `history.pushState`. Never use `next/link` between screens: it asks the server. Build addresses with `routeTo`. What a screen is about goes in the query, as in `/log?day=…&entry=…`, and the stored page opens with any query.
+- Only the three main screens show the tab bar. The others are steps of a task with a way back (`ScreenHead`). Moving on to the next step replaces the address, so "back" leads out of the task.
 - Data never comes with the page. It comes from the phone's own database, see [sync](../data-sync/sync.md).
 
 ## What opens first
@@ -39,3 +40,4 @@ It is registered only in production builds.
 - [Look and Home Screen install](look-and-install.md)
 - [Sync](../data-sync/sync.md)
 - [Sign-in](../sign-in/passkeys.md)
+- [Logging a workout](../training/logging.md)

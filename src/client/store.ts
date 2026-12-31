@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import {
   MAX_CHANGES,
   RECORD_SCHEMAS,
+  isRecordKind,
   type Change,
   type RecordData,
   type RecordKind,
@@ -47,6 +48,7 @@ export class Store {
   private meta: Partial<Meta> = {};
   private listeners = new Set<() => void>();
   private lastEdit = 0;
+  private queue: Promise<unknown> = Promise.resolve();
   private channel: BroadcastChannel | undefined;
 
   constructor(
@@ -133,6 +135,13 @@ export class Store {
     return this.summaryCache;
   };
 
+  /** Everything on this phone, for a backup file. */
+  all(): { kind: RecordKind; id: string; data: unknown }[] {
+    return [...this.records.values()]
+      .filter((record) => !record.deleted && isRecordKind(record.kind))
+      .map(({ kind, id, data }) => ({ kind: kind as RecordKind, id, data }));
+  }
+
   get cursor(): number {
     return this.meta.cursor ?? 0;
   }
@@ -148,18 +157,41 @@ export class Store {
     await this.write(kind, id, RECORD_SCHEMAS[kind].parse(data), false);
   }
 
+  /**
+   * Changes a record starting from its newest version. Two quick changes wait for each
+   * other, so the second never overwrites the first.
+   */
+  update<K extends RecordKind>(kind: K, id: string, edit: (current: RecordData<K> | null) => RecordData<K>): Promise<void> {
+    const run = this.queue.then(() => this.save(kind, id, edit(this.get(kind, id))));
+    this.queue = run.catch(() => {});
+    return run;
+  }
+
+  /** Stores many records at once: all of them, or none if one is not allowed. */
+  async saveMany(items: readonly { kind: RecordKind; id: string; data: unknown }[]): Promise<void> {
+    const records = items.map(({ kind, id, data }) => this.stamp(kind, id, RECORD_SCHEMAS[kind].parse(data), false));
+    const tx = this.database.transaction('records', 'readwrite');
+    await Promise.all([...records.map((record) => tx.store.put(record)), tx.done]);
+    for (const record of records) this.records.set(keyOf(record.kind, record.id), record);
+    this.changed(new Set(records.map((record) => record.kind)));
+  }
+
   /** Deleted records stay as empty markers, or another device would bring them back. */
   async remove(kind: RecordKind, id: string): Promise<void> {
     if (this.records.has(keyOf(kind, id))) await this.write(kind, id, null, true);
   }
 
-  private async write(kind: RecordKind, id: string, data: unknown, deleted: boolean): Promise<void> {
+  private stamp(kind: RecordKind, id: string, data: unknown, deleted: boolean): StoredRecord {
     const previous = this.records.get(keyOf(kind, id));
     // Always later than the version it replaces, even if the phone's clock was set back or
     // two taps land in the same millisecond. The server drops the second of two equal dates.
     const updatedAt = Math.max(this.now(), (previous?.updatedAt ?? 0) + 1, this.lastEdit + 1);
     this.lastEdit = updatedAt;
-    const record: StoredRecord = { kind, id, data, updatedAt, deleted, state: WAITING };
+    return { kind, id, data, updatedAt, deleted, state: WAITING };
+  }
+
+  private async write(kind: RecordKind, id: string, data: unknown, deleted: boolean): Promise<void> {
+    const record = this.stamp(kind, id, data, deleted);
     await this.database.put('records', record);
     this.records.set(keyOf(kind, id), record);
     this.changed([kind]);

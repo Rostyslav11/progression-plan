@@ -1,0 +1,53 @@
+---
+name: logging
+description: Logging a workout — session record, Today and LogScreen, set forms (RepBar, SkillPanel, TwoCounters), rest and hold timer, swap, skip, done screen, pain, old unsure lines
+tags: [training, logging, fullstack]
+scope: fullstack
+last_updated: 31-12-2026
+---
+
+# Logging a workout
+
+A workout is one `session` record. Its entries are the exercises, each with its goal and its sets. The id of a session logged in the app is the day, so there is one a day.
+
+## From plan to session
+
+`useWorkout(day)` in `src/client/training.ts` returns what was logged, or a session made from the plan (`newSession` in `src/shared/workout.ts`). A planned session is **not saved until the first change**. So a plan can be changed freely, and an untouched day leaves no trace.
+
+Edits are small pure functions in `workout.ts` (`addSet`, `skipEntry`, `doLater`, …), given to `store.update`. It runs them one after another on the latest version, so two quick taps cannot lose a set.
+
+## The logging screen
+
+`src/client/screens/log.tsx`, opened as `/log?day=…&entry=…`. The next set is filled in already (`draftSet`), so a normal set is one tap on "Save set". The form depends on the exercise:
+
+| Exercise | Form |
+| --- | --- |
+| Lift, or plain reps | `RepBar`: the number jumps above the bar once the target is met. Part of a rep is kept as a decimal, 7.6 |
+| `levels` | `SkillPanel`: figure, level, band, then a counter |
+| `measure: 'hold'` | Seconds, with a timer that gives 5 seconds to get into position |
+| `bent` | `TwoCounters`: straight legs, then bent knees |
+
+- Record, last time and target always belong to the level, band and machine on screen.
+- A second tap within 400 ms is the same tap.
+- The rest clock (`src/client/rest.ts`) stores when the rest ends, not how much is left, so it is right after the phone was locked. 90 seconds after skills, 2 minutes after lifts, 3 after pull-ups and dips.
+- Tapping a saved set corrects or deletes it.
+- Heights follow `--free` in `globals.css`, so number, weight and "Save set" fit without scrolling, also in Safari with its bars.
+
+## Leaving the plan
+
+`/swap` offers exercises for the same muscles, for today or from now on. "From now on" also changes the `plan` record and notes the change with its date. Skipping keeps the entry, marked as skipped.
+
+## After the last set
+
+`/done` puts what went up above the bar and the rest below (`src/shared/summary.ts`), says what comes next time and asks about pain in elbows, wrists and shoulders, 0 to 3. Finishing only sets a flag. The day can still be changed.
+
+## Old lines
+
+An entry from an old log can be `unsure`, with the original text in `raw`. It counts for nothing until the owner confirms, corrects or drops it. They are listed under More, Past workouts, "To check".
+
+## Related Documentation
+
+- [Targets and records](targets-and-records.md)
+- [Exercises, plan, machines and bands](exercises-and-plan.md)
+- [Sync](../data-sync/sync.md)
+- [Look and Home Screen install](../app-shell/look-and-install.md)

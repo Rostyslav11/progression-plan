@@ -1,18 +1,26 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import type { AppPath } from '@/shared/paths';
 import { api, type Status } from './api';
 import { usePath } from './router';
+import { BandsScreen } from './screens/bands';
+import { DataScreen } from './screens/data';
+import { DoneScreen } from './screens/done';
 import { InstallScreen } from './screens/install';
+import { LogScreen } from './screens/log';
+import { MachinesScreen } from './screens/machines';
 import { MoreScreen } from './screens/more';
 import { ProgressScreen } from './screens/progress';
 import { SignInScreen } from './screens/sign-in';
+import { SwapScreen } from './screens/swap';
 import { TodayScreen } from './screens/today';
+import { WorkoutsScreen } from './screens/workouts';
 import { ServicesContext, useSyncState, type Services } from './services';
 import { Store } from './store';
 import { Syncer } from './syncer';
 import { ScreenLink } from './ui/link';
-import { Tabs } from './ui/tabs';
+import { hasTabs, Tabs } from './ui/tabs';
 import { startUpdates, useUpdateReady } from './updates';
 
 type Phase =
@@ -86,8 +94,22 @@ export function App() {
   );
 }
 
+const SCREENS: Record<Exclude<AppPath, '/install'>, () => ReactNode> = {
+  '/': TodayScreen,
+  '/log': LogScreen,
+  '/swap': SwapScreen,
+  '/machines': MachinesScreen,
+  '/bands': BandsScreen,
+  '/done': DoneScreen,
+  '/workouts': WorkoutsScreen,
+  '/progress': ProgressScreen,
+  '/more': MoreScreen,
+  '/data': DataScreen,
+};
+
 function Opened({ services }: { services: Services }) {
   const path = usePath();
+  const Screen = SCREENS[path === '/install' ? '/' : path];
   const updateReady = useUpdateReady();
   const { problem } = useSyncState();
 
@@ -109,10 +131,8 @@ function Opened({ services }: { services: Services }) {
           <b>You are signed out</b> You can keep logging. Sign in to sync
         </ScreenLink>
       )}
-      {path === '/' && <TodayScreen />}
-      {path === '/progress' && <ProgressScreen />}
-      {path === '/more' && <MoreScreen />}
-      <Tabs current={path} />
+      <Screen />
+      {hasTabs(path) && <Tabs current={path} />}
     </>
   );
 }

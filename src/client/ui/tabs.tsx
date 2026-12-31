@@ -8,6 +8,9 @@ const TABS: { to: AppPath; label: string; Icon: typeof TodayIcon; weight: [numbe
   { to: '/more', label: 'More', Icon: DotsIcon, weight: [3.4, 4] },
 ];
 
+/** The other screens are one step of a task, with a way back instead. */
+export const hasTabs = (path: AppPath): boolean => TABS.some((tab) => tab.to === path);
+
 export function Tabs({ current }: { current: AppPath }) {
   return (
     <nav aria-label="Main" className="tabs">

@@ -80,3 +80,63 @@ export const PhoneIcon = (props: Props) => (
     <path d="M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2" />
   </Icon>
 );
+export const BackIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M15 5l-7 7 7 7" />
+  </Icon>
+);
+export const SwapIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M7 4L3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 20M20.5 16.5H7" />
+  </Icon>
+);
+export const TimerIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2" />
+  </Icon>
+);
+export const UpIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" />
+  </Icon>
+);
+export const DownIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M12 5v14M5.500 12.500L12 19l6.500-6.500" />
+  </Icon>
+);
+export const EqualIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M6 9.500h12M6 14.500h12" />
+  </Icon>
+);
+export const SearchIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.500 16.500L21 21" />
+  </Icon>
+);
+export const SkipIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M6 5l9 7-9 7zM18 5v14" />
+  </Icon>
+);
+export const FileIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5" />
+  </Icon>
+);
+export const ListIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+  </Icon>
+);
+export const DumbbellIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M8 12h8M6 7v10M18 7v10M3.500 9.500v5M20.500 9.500v5" />
+  </Icon>
+);
+export const BandIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M8 3h8a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM8.500 7.500h7v9h-7z" />
+  </Icon>
+);

@@ -12,7 +12,7 @@ Everything saved is a **record**: a kind, an id and a small JSON value, checked 
 
 ## On the phone
 
-`Store` (`src/client/store.ts`) keeps all records in memory and in IndexedDB. A save goes to IndexedDB first, so "Saved" on screen means the phone has it. Each record is synced, waiting or refused.
+`Store` (`src/client/store.ts`) keeps all records in memory and in IndexedDB. A save goes to IndexedDB first, so "Saved" on screen means the phone has it. Each record is synced, waiting or refused. `update` changes a record from its latest version, one change after another. `saveMany` stores many at once, all or nothing.
 
 `Syncer` (`src/client/syncer.ts`) sends what is waiting: at the start, shortly after a save, when the connection or the app comes back, and every 30 seconds after a failure. It never throws. The state shows under More.
 
@@ -36,3 +36,4 @@ Everything saved is a **record**: a kind, an id and a small JSON value, checked 
 - [Add a kind of record](../../processes/development/add-a-record-kind.md)
 - [Offline shell](../app-shell/offline-shell.md)
 - [Hosting](../../processes/hosting/vercel-and-neon.md)
+- [Loading and saving a file](../training/files.md)

@@ -1,41 +1,325 @@
-import { formatLong } from '@/shared/dates';
+import { useState } from 'react';
+import { formatLong, isDay, type Day } from '@/shared/dates';
+import { hardSets, lastLike } from '@/shared/history';
+import { LEVELS } from '@/shared/levels';
+import { routeTo } from '@/shared/paths';
+import type { Entry, Exercise, Goal, Plan, PlanDay, Session } from '@/shared/records';
+import { draftSet, likeOf, targetKg } from '@/shared/target';
+import { formatNumber } from '@/shared/text';
+import { goalText, setsText } from '@/shared/words';
+import { currentGym, entryState, hasSets, newSession, nextEntry, planDayOn, planWeek, sessionOn } from '@/shared/workout';
 import { useInstalled } from '../install';
-import { useRecords, useToday } from '../services';
-import { ChevronIcon, PhoneIcon, ScaleIcon } from '../ui/icons';
+import { navigate } from '../router';
+import { useRecords, useServices, useToday } from '../services';
+import { settingOf, useDay, useTraining, useWorkout, type Training } from '../training';
+import { HandstandFigure, MiniFigure } from '../ui/figure';
+import { CheckIcon, ChevronIcon, FileIcon, PhoneIcon, PlusIcon, ScaleIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
+import { WeekStrip } from '../ui/week-strip';
+
+const WEEKDAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export function TodayScreen() {
   const today = useToday();
-  const installed = useInstalled();
-  const entry = useRecords('bodyweight').find((item) => item.day === today);
-  const [weekday, ...date] = formatLong(today).split(' ');
+  const day = useDay();
+  const training = useTraining();
+  const { session } = useWorkout(day, training);
+  const { plan } = training;
+  const isToday = day === today;
+  const isFuture = day > today;
+  const isEmpty = session.entries.length === 0;
 
   return (
     <main className="screen">
-      <header className="top">
-        <div>
-          <h1>{weekday}</h1>
-          <p>{date.join(' ')}</p>
-        </div>
+      <Header day={day} today={today} plan={plan} estimated={session.estimated} />
+      <WeekStrip day={day} today={today} training={training} />
+      {isEmpty ? (
+        <NothingPlanned day={day} today={today} training={training} />
+      ) : (
+        <section className="workout">
+          <h2>{session.title}</h2>
+          {isFuture ? <DoToday day={day} today={today} training={training} /> : null}
+          <Entries session={session} training={training} canLog={!isFuture} />
+          {!isFuture && (
+            <ScreenLink to={routeTo('/swap', { day })} className="row link-row add-row">
+              <PlusIcon size={22} />
+              <span>
+                <b>Add an exercise</b>
+              </span>
+            </ScreenLink>
+          )}
+          {hasSets(session) && (
+            <ScreenLink to={routeTo('/done', { day })} className={nextEntry(session) || session.finished ? 'button quiet' : 'button'}>
+              {session.finished ? 'See how it went' : 'Finish workout'}
+            </ScreenLink>
+          )}
+        </section>
+      )}
+      {isToday && <InstallHint />}
+    </main>
+  );
+}
+
+function Header({ day, today, plan, estimated }: { day: Day; today: Day; plan: Plan | null; estimated: true | undefined }) {
+  const weight = useRecords('bodyweight').find((item) => item.day === today);
+  const [weekday, ...date] = formatLong(day).split(' ');
+  const week = plan && planWeek(plan, day);
+  const year = day.slice(0, 4) === today.slice(0, 4) ? '' : ` ${day.slice(0, 4)}`;
+  const details = [estimated && 'date is a guess', week && plan.weeks > 1 && !estimated && `week ${week} of ${plan.weeks}`].filter(Boolean);
+  return (
+    <header className="top">
+      <div>
+        <h1>{weekday}</h1>
+        <label className="date-pick">
+          <span aria-hidden="true">{[date.join(' ') + year, ...details].join(', ')}</span>
+          <input
+            type="date"
+            aria-label="Go to a day"
+            value={day}
+            onChange={(event) => isDay(event.target.value) && navigate(routeTo('/', { day: event.target.value }), { replace: true })}
+          />
+        </label>
+      </div>
+      {day === today ? (
         <ScreenLink to="/progress" className="chip">
           <ScaleIcon size={20} />
-          {entry ? `${entry.kg.toFixed(1)} kg` : 'Weigh in'}
+          {weight ? `${weight.kg.toFixed(1)} kg` : 'Weigh in'}
         </ScreenLink>
-      </header>
-      <section className="card">
-        <h2>Workouts come next</h2>
-        <p>Your plan and your past sessions will show up here. Until then, you can already log your weight every day.</p>
-      </section>
-      {!installed && (
-        <ScreenLink to="/install" className="row link-row">
-          <PhoneIcon />
+      ) : (
+        <ScreenLink to="/" replace className="chip">
+          Today
+        </ScreenLink>
+      )}
+    </header>
+  );
+}
+
+function Entries({ session, training, canLog }: { session: Session; training: Training; canLog: boolean }) {
+  const next = canLog && !session.finished && !session.estimated ? nextEntry(session) : null;
+  return (
+    <ul className="entries-list">
+      {session.entries.map((entry) => {
+        const exercise = training.exercises.get(entry.exercise);
+        if (!exercise) {
+          return (
+            <li key={entry.id} className="entry">
+              <span className="load">?</span>
+              <span>
+                <b>{entry.exercise.replaceAll('-', ' ')}</b>
+              </span>
+            </li>
+          );
+        }
+        const row = { session, entry, exercise, training };
+        const content = entry === next ? <NextUp {...row} /> : <EntryRow {...row} />;
+        return (
+          <li key={entry.id}>
+            {canLog ? (
+              <ScreenLink
+                to={routeTo('/log', { day: session.day, entry: entry.id })}
+                className={entry === next ? 'next-up' : 'entry'}
+                data-skill={exercise.skill}
+                data-state={entryState(entry)}
+              >
+                {content}
+              </ScreenLink>
+            ) : (
+              <span className="entry">{content}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+type RowProps = { session: Session; entry: Entry; exercise: Exercise; training: Training };
+
+function lastText({ session, entry, exercise, training }: RowProps): string {
+  const setting = settingOf(training, session, entry, exercise);
+  const draft = draftSet(setting);
+  const like = lastLike(setting.past, exercise, likeOf(setting, draft));
+  if (like) return `Last time ${setsText(like.sets, exercise, draft.kg)}`;
+  const other = setting.past[0];
+  return other ? `Last time ${setsText(other.sets, exercise)}, not the same way` : 'First time';
+}
+
+function EntryRow(props: RowProps) {
+  const { session, entry, exercise, training } = props;
+  const state = entryState(entry);
+  const machine = training.machines.find((item) => item.id === entry.machine)?.name;
+  const sets = hardSets(entry.sets);
+  const logged = sets.length > 0 ? setsText(sets, exercise) : '';
+  const detail = entry.unsure ? 'Not certain, tap to check' : state === 'skipped' ? 'Skipped' : (machine ?? (state === 'done' ? (entry.note ?? '') : ''));
+  return (
+    <>
+      <Mark {...props} kg={sets[0]?.kg ?? targetKg(settingOf(training, session, entry, exercise)).kg} />
+      <span>
+        <b>{exercise.name}</b>
+        <small className={entry.unsure ? 'warn' : undefined}>
+          {state === 'open' && !entry.unsure ? [machine, lastText(props)].filter(Boolean).join('. ') : detail}
+        </small>
+      </span>
+      <b className="entry-goal">{logged || (state === 'skipped' || !entry.goal ? '' : goalText(entry.goal, exercise))}</b>
+      {state === 'done' && <CheckIcon size={20} weight={2.6} />}
+    </>
+  );
+}
+
+/** What stands in front of a name: the weight for a lift, the figure for a skill. */
+function Mark({ exercise, session, entry, training, kg }: RowProps & { kg: number | undefined }) {
+  if (exercise.measure === 'weight') {
+    return (
+      <span className="load">
+        {kg === undefined ? '–' : formatNumber(kg)}
+        <small>kg</small>
+      </span>
+    );
+  }
+  return (
+    <span className="mark" data-skill={exercise.skill}>
+      <SkillFigure {...{ exercise, session, entry, training }} />
+    </span>
+  );
+}
+
+function SkillFigure({ exercise, session, entry, training }: RowProps) {
+  if (!exercise.skill) return null;
+  if (exercise.skill === 'handstand') return <HandstandFigure />;
+  const level = exercise.levels ? (entry.sets[0]?.level ?? draftSet(settingOf(training, session, entry, exercise)).level) : 'full';
+  return <MiniFigure skill={exercise.skill} level={level ?? 'full'} />;
+}
+
+/** The planned holds in words, split where the band comes on. */
+function goalLines(goal: Goal, exercise: Exercise, level: string | undefined, kg: number | undefined): string[] {
+  const text = goalText(goal, exercise);
+  if (exercise.measure === 'weight') return [kg === undefined ? text : `${formatNumber(kg)} kg, ${text}`];
+  const name = level ? ` ${level.toLowerCase()}` : '';
+  const free = goal.bandAfter ?? goal.sets;
+  if (goal.sets <= free) return [text + name];
+  return [goalText({ ...goal, sets: free }, exercise) + name, `then ${goalText({ ...goal, sets: goal.sets - free }, exercise)} with a band`];
+}
+
+function NextUp(props: RowProps) {
+  const { session, entry, exercise, training } = props;
+  const setting = settingOf(training, session, entry, exercise);
+  const { level } = draftSet(setting);
+  const lines = entry.goal ? goalLines(entry.goal, exercise, exercise.levels && level && LEVELS[level], targetKg(setting).kg) : [];
+  return (
+    <>
+      <span className="next-top">
+        <span>
+          <b>{exercise.name}</b>
+          {lines.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </span>
+        <SkillFigure {...props} />
+      </span>
+      <i aria-hidden="true" className="bar" />
+      <span className="next-foot">
+        <small>{lastText(props)}</small>
+        <span className="next-go">
+          {entry.sets.length > 0 ? 'Go on' : 'Start'}
+          <ChevronIcon size={18} weight={2.6} />
+        </span>
+      </span>
+    </>
+  );
+}
+
+type DayProps = { day: Day; today: Day; training: Training };
+
+/** Starts one day of the plan today, whatever weekday it belongs to. */
+function useStart(today: Day, { plan, history, sessions }: Training) {
+  const { store } = useServices();
+  return async (planDay: PlanDay | null) => {
+    const week = (plan && planWeek(plan, today)) ?? 1;
+    const session = newSession({ day: today, planDay, week, history, gym: currentGym(sessions) });
+    await store.update('session', today, () => session);
+    navigate(planDay ? '/' : routeTo('/swap', { day: today }));
+  };
+}
+
+const isFree = (sessions: Training['sessions'], day: Day) => {
+  const session = sessionOn(sessions, day);
+  return !session || !hasSets(session);
+};
+
+function DoToday({ day, today, training }: DayProps) {
+  const start = useStart(today, training);
+  const planDay = training.plan && planDayOn(training.plan, day);
+  if (!planDay || !isFree(training.sessions, today)) return null;
+  return (
+    <button type="button" className="button quiet" onClick={() => void start(planDay)}>
+      Do this one today
+    </button>
+  );
+}
+
+function NothingPlanned({ day, today, training }: DayProps) {
+  const [choosing, setChoosing] = useState(false);
+  const start = useStart(today, training);
+  const { plan, exercises } = training;
+  if (day !== today) return <p className="empty">Nothing logged on this day</p>;
+  if (exercises.size === 0) {
+    return (
+      <>
+        <ScreenLink to="/data" className="row link-row card-row">
+          <FileIcon />
           <span>
-            <b>Put it on your Home Screen</b>
-            <small>Opens full screen, with its own icon</small>
+            <b>Load your training</b>
+            <small>Your plan and past workouts, from a file</small>
           </span>
           <ChevronIcon size={20} />
         </ScreenLink>
+        <button type="button" className="button quiet" onClick={() => void start(null)}>
+          Start an empty workout
+        </button>
+      </>
+    );
+  }
+  return (
+    <section>
+      <div className="card">
+        <h2>{plan ? 'Rest day' : 'No plan yet'}</h2>
+        <p>{plan ? 'Nothing is planned for today.' : 'You can still log a workout.'}</p>
+      </div>
+      {plan && (
+        <button type="button" className="button quiet" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+          Do another day’s workout
+        </button>
       )}
-    </main>
+      {choosing &&
+        plan?.days
+          .filter((item) => item.items.length > 0)
+          .map((item) => (
+            <button key={item.weekday} type="button" className="row link-row pick-row" onClick={() => void start(item)}>
+              <span>
+                <b>{item.title}</b>
+                <small>{WEEKDAYS[item.weekday]}</small>
+              </span>
+              <ChevronIcon size={20} />
+            </button>
+          ))}
+      <button type="button" className="text-button" onClick={() => void start(null)}>
+        Start an empty workout
+      </button>
+    </section>
+  );
+}
+
+function InstallHint() {
+  const installed = useInstalled();
+  if (installed) return null;
+  return (
+    <ScreenLink to="/install" className="row link-row">
+      <PhoneIcon />
+      <span>
+        <b>Put it on your Home Screen</b>
+        <small>Opens full screen, with its own icon</small>
+      </span>
+      <ChevronIcon size={20} />
+    </ScreenLink>
   );
 }

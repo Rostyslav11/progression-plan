@@ -30,6 +30,7 @@ Which muscles an exercise trains, and how many hard sets each one gets in a week
 
 ## Related Documentation
 
+- [Moving figures](moving-figures.md)
 - [Progress](progress.md)
 - [Exercises, plan, machines and bands](exercises-and-plan.md)
 - [Logging a workout](logging.md)

@@ -32,7 +32,7 @@ import { forgetRemoved, offerUndo, useRemoved, type Removed } from '../removed';
 import { navigate } from '../router';
 import { useRecords, useServices, useToday } from '../services';
 import { settingOf, takeOut, useDay, useTraining, useWorkout, type Training, type Workout } from '../training';
-import { HandstandFigure, MiniFigure } from '../ui/figure';
+import { ExerciseFigure } from '../ui/exercise-figure';
 import { CheckIcon, ChevronIcon, FileIcon, PhoneIcon, PlusIcon, ScaleIcon, TodayIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
 import { SortList } from '../ui/sort-list';
@@ -283,6 +283,9 @@ function UndoRemove({ workout, training }: EditProps) {
   );
 }
 
+/** The rows show their movement a few times and then rest, so that the list stays calm. */
+const ROW_ROUNDS = 3;
+
 type RowProps = { session: Session; entry: Entry; exercise: Exercise; training: Training };
 
 function lastText({ session, entry, exercise, training }: RowProps): string {
@@ -300,45 +303,31 @@ function EntryRow(props: RowProps) {
   const machine = training.machines.find((item) => item.id === entry.machine)?.name;
   const sets = hardSets(entry.sets);
   const logged = sets.length > 0 ? setsText(sets, exercise) : '';
+  const amount = logged || (state === 'skipped' || !entry.goal ? '' : goalText(entry.goal, exercise));
+  // Sets with different weights already say so themselves.
+  const kg = exercise.measure !== 'weight' || logged.includes('kg') ? undefined : (sets[0]?.kg ?? targetKg(settingOf(training, session, entry, exercise)).kg);
   const detail = entry.unsure ? 'Not certain, tap to check' : state === 'skipped' ? 'Skipped' : (machine ?? (state === 'done' ? (entry.note ?? '') : ''));
   return (
     <>
-      <Mark {...props} kg={sets[0]?.kg ?? targetKg(settingOf(training, session, entry, exercise)).kg} />
+      <ExerciseFigure exercise={exercise} level={levelOf(props)} rounds={ROW_ROUNDS} />
       <span>
         <b>{exercise.name}</b>
         <small className={entry.unsure ? 'warn' : undefined}>
           {state === 'open' && !entry.unsure ? [machine, lastText(props)].filter(Boolean).join('. ') : detail}
         </small>
       </span>
-      <b className="entry-goal">{logged || (state === 'skipped' || !entry.goal ? '' : goalText(entry.goal, exercise))}</b>
+      <span className="entry-amount">
+        {kg !== undefined && <b>{formatNumber(kg)} kg</b>}
+        {amount && (kg === undefined ? <b>{amount}</b> : <small>{amount}</small>)}
+      </span>
       {state === 'done' && <CheckIcon size={20} weight={2.6} />}
     </>
   );
 }
 
-/** What stands in front of a name: the weight for a lift, the figure for a skill. */
-function Mark({ exercise, session, entry, training, kg }: RowProps & { kg: number | undefined }) {
-  if (exercise.measure === 'weight') {
-    return (
-      <span className="load">
-        {kg === undefined ? '–' : formatNumber(kg)}
-        <small>kg</small>
-      </span>
-    );
-  }
-  return (
-    <span className="mark" data-skill={exercise.skill}>
-      <SkillFigure {...{ exercise, session, entry, training }} />
-    </span>
-  );
-}
-
-function SkillFigure({ exercise, session, entry, training }: RowProps) {
-  if (!exercise.skill) return null;
-  if (exercise.skill === 'handstand') return <HandstandFigure />;
-  const level = exercise.levels ? (entry.sets[0]?.level ?? draftSet(settingOf(training, session, entry, exercise)).level) : 'full';
-  return <MiniFigure skill={exercise.skill} level={level ?? 'full'} />;
-}
+/** The level of a skill now: as logged today, or as the first set will be. */
+const levelOf = ({ exercise, session, entry, training }: RowProps) =>
+  exercise.levels ? (entry.sets[0]?.level ?? draftSet(settingOf(training, session, entry, exercise)).level) : undefined;
 
 /** The planned holds in words, split where the band comes on. */
 function goalLines(goal: Goal, exercise: Exercise, level: string | undefined, kg: number | undefined): string[] {
@@ -364,7 +353,7 @@ function NextUp(props: RowProps) {
             <span key={line}>{line}</span>
           ))}
         </span>
-        <SkillFigure {...props} />
+        <ExerciseFigure exercise={exercise} level={levelOf(props)} />
       </span>
       <i aria-hidden="true" className="bar" />
       <span className="next-foot">

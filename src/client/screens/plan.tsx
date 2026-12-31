@@ -24,7 +24,8 @@ import { half, plannedMuscleSets } from '@/shared/volume';
 import { goalInWeek, planWeek, removeFromPlan, WEEKDAYS, weekdayOf } from '@/shared/workout';
 import { goBack, navigate, useQuery } from '../router';
 import { useServices, useToday } from '../services';
-import { useTraining, type Training } from '../training';
+import { lastLevel, useTraining, type Training } from '../training';
+import { ExerciseFigure } from '../ui/exercise-figure';
 import { ExerciseSearch } from '../ui/exercise-search';
 import { ChevronIcon, PlusIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
@@ -201,8 +202,11 @@ function EditDay({ training, plan, change, weekday }: Props & { weekday: number 
       content: (
         <>
           <ScreenLink to={toDay(weekday, { exercise: item.exercise })} className="plan-item">
-            <b>{label}</b>
-            <small>{(exercise && goalText(goalInWeek(item, week), exercise)) || 'Not this week'}</small>
+            {exercise && <ExerciseFigure exercise={exercise} level={lastLevel(training, exercise)} rounds={3} />}
+            <span>
+              <b>{label}</b>
+              <small>{(exercise && goalText(goalInWeek(item, week), exercise)) || 'Not this week'}</small>
+            </span>
           </ScreenLink>
           {exercise && (
             <button

@@ -3,8 +3,9 @@ import type { Exercise } from '@/shared/records';
 import { freeSlug, matches, toSlug } from '@/shared/text';
 import { setsText } from '@/shared/words';
 import { useServices } from '../services';
-import type { Training } from '../training';
+import { lastLevel, type Training } from '../training';
 import { Choice } from './choice';
+import { ExerciseFigure } from './exercise-figure';
 import { CheckIcon, SearchIcon } from './icons';
 
 const COUNTED = [
@@ -19,6 +20,7 @@ export function PickRow({ exercise, training, isPicked, onPick }: PickProps) {
   const last = training.history.get(exercise.id)?.[0];
   return (
     <button type="button" className="pick" aria-pressed={isPicked} onClick={() => onPick(exercise)}>
+      <ExerciseFigure exercise={exercise} level={lastLevel(training, exercise)} />
       <span>
         <b>{exercise.name}</b>
         <small>{last ? `Last time ${setsText(last.sets, exercise, Infinity)}` : 'Not logged yet'}</small>

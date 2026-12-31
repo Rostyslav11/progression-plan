@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays, localDay } from '@/shared/dates';
@@ -40,6 +40,14 @@ describe('an exercise on a coming day', () => {
     expect(screen.getByText('Advanced tuck without a band')).toBeTruthy();
     expect(screen.getByText('When the set reaches 7 s with the band')).toBeTruthy();
     expect(screen.getByText('A lighter band, then none')).toBeTruthy();
+  });
+
+  it('shows the movement, or the hold at the level it is at', async () => {
+    await open('bench-press');
+    expect(document.querySelector('.demo .moving-figure')).toBeTruthy();
+    cleanup();
+    await open('planche-hold');
+    expect(document.querySelector('.demo .mini-figure')).toBeTruthy();
   });
 
   it('says which muscles it is for', async () => {

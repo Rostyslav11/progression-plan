@@ -876,11 +876,14 @@ small.warn {
   line-height: 1.2;
 }
 
-.entry .entry-goal {
-  font-weight: 700;
+.entry-amount {
+  max-width: 116px;
   font-variant-numeric: tabular-nums;
   text-align: right;
-  max-width: 116px;
+}
+
+.entry .entry-amount small {
+  margin-top: 2px;
 }
 
 .entry[data-state='done'],
@@ -888,27 +891,61 @@ small.warn {
   color: var(--soft);
 }
 
-.load {
+/* What an exercise looks like. Its ground also draws the edge around the arms. */
+
+.exercise-figure {
+  --under: var(--figure-ground, var(--card));
   display: grid;
+  flex: none;
   place-items: center;
-  align-content: center;
-  gap: 2px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--card);
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.load small {
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.mark {
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  /* It is drawn again thirty times a second, and nothing around it depends on that. */
+  contain: strict;
+  border-radius: 12px;
+  background: var(--under);
   color: var(--skill, var(--soft));
+}
+
+.moving-figure {
+  width: 100%;
+  height: 100%;
+}
+
+.move-body,
+.move-arms {
+  fill: var(--skill, var(--ink));
+}
+
+.move-arms,
+.move-weights {
+  stroke: var(--under);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.move-far,
+.move-shorts {
+  fill: var(--skill-far, var(--dot));
+}
+
+.move-weights {
+  fill: var(--steel-2);
+}
+
+.move-lines,
+.move-scene {
+  fill: none;
+  stroke: var(--steel-3);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.move-lines {
+  stroke-width: 2.5;
 }
 
 .mini-figure {
@@ -948,11 +985,18 @@ small.warn {
   font-stretch: 112%;
 }
 
+.next-top .exercise-figure {
+  --figure-ground: transparent;
+  --under: var(--skill-ground, var(--card));
+  align-self: center;
+  width: 96px;
+  height: 84px;
+  margin: -6px -4px -6px 0;
+  border-radius: 0;
+}
+
 .next-top .mini-figure {
-  flex: none;
-  width: 132px;
   height: 64px;
-  color: var(--skill, var(--ink));
 }
 
 .next-up .bar {
@@ -1604,6 +1648,9 @@ button.row {
 }
 
 .plan-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   flex: 1;
   min-width: 0;
   color: inherit;
@@ -1756,6 +1803,32 @@ button.row {
 
 /* Swapping, machines and bands */
 
+.plan-item .exercise-figure {
+  width: 46px;
+  height: 46px;
+}
+
+.demo {
+  display: grid;
+  place-items: center;
+  margin: 0 -20px;
+  background: var(--skill-ground, var(--card));
+}
+
+.demo .exercise-figure {
+  --under: var(--skill-ground, var(--card));
+  width: 190px;
+  height: 190px;
+}
+
+.demo .mini-figure {
+  height: 90px;
+}
+
+.head .exercise-figure {
+  margin-right: 8px;
+}
+
 .pick {
   display: flex;
   align-items: center;
@@ -1775,6 +1848,12 @@ button.row {
 
 .pick > span {
   flex: 1;
+}
+
+.pick > .exercise-figure {
+  --figure-ground: var(--ground);
+  flex: none;
+  margin-left: -4px;
 }
 
 .pick b,

@@ -76,6 +76,9 @@ export async function takeOut({ session, update }: Workout, entry: Entry, name: 
   return removed;
 }
 
+/** The level an exercise was last started at. */
+export const lastLevel = ({ history }: Training, exercise: Exercise) => history.get(exercise.id)?.[0]?.sets[0]?.level;
+
 /** What the target rules need to know about one exercise of a workout. */
 export const settingOf = ({ history, weights, bands }: Training, session: Session, entry: Entry, exercise: Exercise): Setting => ({
   exercise,

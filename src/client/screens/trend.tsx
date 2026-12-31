@@ -6,10 +6,11 @@ import type { Exercise } from '@/shared/records';
 import { daySetsText, fullSetText, setText, shapeText } from '@/shared/words';
 import { useQuery } from '../router';
 import { useToday } from '../services';
-import { useTraining, type Training } from '../training';
+import { lastLevel, useTraining, type Training } from '../training';
 import { Choice } from '../ui/choice';
 import { ChevronIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
+import { ExerciseFigure } from '../ui/exercise-figure';
 import { TargetMuscles, targetText } from '../ui/muscle-map';
 import { MoveUps, upsNow } from '../ui/progression';
 import { ScreenHead } from '../ui/screen-head';
@@ -50,7 +51,12 @@ function Trend({ training, exercise }: { training: Training; exercise: Exercise 
 
   return (
     <main className="screen tall">
-      <ScreenHead title={exercise.name} detail={targetText(exercise)} fallback="/progress" />
+      <ScreenHead
+        title={exercise.name}
+        detail={targetText(exercise)}
+        fallback="/progress"
+        figure={<ExerciseFigure exercise={exercise} level={lastLevel(training, exercise)} rounds={3} />}
+      />
       {standing && (
         <p className="standing-line">
           <b>{FLAGS[standing.flag]}</b> {standing.note}

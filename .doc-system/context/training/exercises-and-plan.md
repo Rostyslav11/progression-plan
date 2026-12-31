@@ -15,7 +15,7 @@ What the owner trains is data, not code. It comes in [from a file](files.md) or 
 - **`machine`**: only machines the owner has touched are records. `src/shared/machines.ts` lists the Technogym ones to pick from. `mine` means it stands in the current gym, `setup` is the seat and pads.
 - **`bands`** (id `app`): one list from light to strong. The order matters: a lighter band for the same hold is progress. Kilograms are optional, because many bands only have a colour. A band that was used cannot be removed.
 
-Levels are fixed in `src/shared/levels.ts`, from tuck to full, for planche and front lever. Their figures are in `src/client/ui/figure-paths.ts`.
+Levels are fixed in `src/shared/levels.ts`, from tuck to full, for planche and front lever. The figures of the holds are in `src/client/ui/figure-paths.ts`, those of all [movements](moving-figures.md) in `movements.ts`.
 
 ## Related Documentation
 

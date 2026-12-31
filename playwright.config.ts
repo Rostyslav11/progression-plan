@@ -1,0 +1,24 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const PORT = 3100;
+
+/** Runs the built app against an empty database. DATABASE_URL has to point at one. */
+export default defineConfig({
+  testDir: 'e2e',
+  testMatch: '*.test.ts',
+  forbidOnly: true,
+  workers: 1,
+  reporter: 'list',
+  use: {
+    ...devices['iPhone 15'],
+    // The passkey stand-in needs Chromium. The phone's screen size and touch stay.
+    defaultBrowserType: 'chromium',
+    baseURL: `http://localhost:${PORT}`,
+    timezoneId: 'Pacific/Auckland',
+  },
+  webServer: {
+    command: `node scripts/migrate.mjs && npx next start --port ${PORT}`,
+    url: `http://localhost:${PORT}`,
+    env: { APP_ORIGIN: `http://localhost:${PORT}`, SETUP_CODE: 'only-for-these-tests' },
+  },
+});

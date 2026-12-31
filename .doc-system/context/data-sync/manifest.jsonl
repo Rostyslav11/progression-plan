@@ -1,0 +1,1 @@
+{"path":"context/data-sync/sync.md","name":"sync","description":"Sync between phone and server — records, IndexedDB Store, Syncer, waiting and refused entries, /api/sync cursor, last edit wins, clock limits, advisory lock","tags":["sync","offline","database","fullstack"],"scope":"fullstack","domain":"data-sync"}

@@ -1,0 +1,1 @@
+{"path":"context/sign-in/passkeys.md","name":"passkeys","description":"Owner sign-in — passkeys with Face ID, SETUP_CODE, 90-day sessions, __Host- cookies, challenges, origin check, rate limit, APP_ORIGIN","tags":["auth","passkeys","security","backend"],"scope":"backend","domain":"sign-in"}

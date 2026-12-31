@@ -1,0 +1,689 @@
+:root {
+  --ground: #161211;
+  --card: #221d1b;
+  --raised: #312a27;
+  --line: #3d3532;
+  --ink: #f6efec;
+  --soft: #bdb1ac;
+  --dot: #8c807b;
+  --focus: #5f94ee;
+  --warn: #f2907c;
+  --steel-1: #f3f0ee;
+  --steel-2: #b9b1ad;
+  --steel-3: #857b77;
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --ground: #f4f1ef;
+  --card: #ffffff;
+  --raised: #e7e1de;
+  --line: #d8d0cc;
+  --ink: #1b1412;
+  --soft: #655a56;
+  --dot: #978d88;
+  --focus: #1c55b8;
+  --warn: #b3321d;
+  --steel-1: #cdc5c1;
+  --steel-2: #978d88;
+  --steel-3: #655b57;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ground);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  /* The app has its own screens, so pulling down must not reload it. */
+  overscroll-behavior: none;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-archivo), 'Helvetica Neue', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  font-synthesis: none;
+}
+
+h1,
+h2,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+h1 {
+  font-size: 32px;
+  line-height: 1.05;
+  font-weight: 800;
+  font-stretch: 112%;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 750;
+}
+
+b {
+  font-weight: 650;
+}
+
+small {
+  font-size: 14px;
+  color: var(--soft);
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+svg,
+img {
+  display: block;
+  flex: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+a,
+label,
+summary {
+  touch-action: manipulation;
+}
+
+button,
+.tab,
+.button,
+.chip,
+.day-pick,
+summary {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.warn {
+  color: var(--warn);
+}
+
+/* ---------------------------------------------------------------- layout */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 480px;
+  min-height: calc(100dvh - 61px - env(safe-area-inset-bottom, 0px));
+  margin: 0 auto;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 28px;
+}
+
+.tall {
+  min-height: 100dvh;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+}
+
+.push-down {
+  margin-top: auto;
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.top p {
+  margin-top: 3px;
+  font-size: 15px;
+  color: var(--soft);
+}
+
+.tabs {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px max(24px, calc(50vw - 216px)) calc(4px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 52px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--soft);
+  text-decoration: none;
+}
+
+.tab[aria-current] {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.banner {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 12px;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 15px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.banner + .screen {
+  padding-top: 16px;
+}
+
+.card {
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+/* -------------------------------------------------------------- controls */
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 19px;
+  font-weight: 750;
+  text-align: center;
+  text-decoration: none;
+}
+
+.button.quiet,
+.button:disabled {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.row .chip {
+  background: var(--raised);
+}
+
+.text-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ink);
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 32px;
+  background: var(--raised);
+}
+
+.button:not(:disabled):active,
+.chip:active,
+.round:not(:disabled):active,
+.choice button:active,
+.link-row:active,
+.tab:active {
+  opacity: 0.7;
+}
+
+.round:disabled {
+  color: var(--soft);
+}
+
+.choice {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.choice button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--soft);
+}
+
+.choice button[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.field {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+}
+
+.field input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 18px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 10px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.row > span {
+  flex: 1;
+}
+
+.row b,
+.row small {
+  display: block;
+}
+
+.row b {
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+/* ----------------------------------------------------------- body weight */
+
+.weigh {
+  display: grid;
+  gap: 14px;
+}
+
+.weigh-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.day-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+/* The phone's own date picker, stretched unseen over our label. */
+.day-pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.day-pick input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.day-pick:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 64px;
+  align-items: center;
+}
+
+.big-number {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  font-size: 22px;
+  font-weight: 700;
+  font-stretch: 112%;
+}
+
+.fit {
+  display: grid;
+  font-size: 68px;
+  font-weight: 850;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* An unseen copy of the number sets the width, so the box is never wider than its text. */
+.fit::before {
+  content: attr(data-text);
+  grid-area: 1 / 1;
+  visibility: hidden;
+  white-space: pre;
+}
+
+/* Inputs ask for room for 20 letters. A width of 0 stops that from widening the column. */
+.fit input {
+  grid-area: 1 / 1;
+  width: 0;
+  min-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  letter-spacing: inherit;
+  text-align: center;
+}
+
+.big-number input::placeholder {
+  color: var(--dot);
+  opacity: 1;
+}
+
+.hint {
+  font-size: 15px;
+  color: var(--soft);
+  text-align: center;
+}
+
+.hint.warn,
+small.warn {
+  color: var(--warn);
+}
+
+.screen section:not(.card) {
+  display: grid;
+  gap: 12px;
+}
+
+.list {
+  gap: 0 !important;
+}
+
+.note,
+.empty {
+  font-size: 15px;
+}
+
+.empty {
+  padding: 32px 0;
+  color: var(--soft);
+  text-align: center;
+}
+
+.chart svg {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  /* Sliding sideways reads the chart, sliding up still scrolls the page. */
+  touch-action: pan-y;
+}
+
+.chart-readout {
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-grid {
+  stroke: var(--line);
+}
+
+.chart-tick {
+  font-size: 13px;
+  fill: var(--soft);
+}
+
+.chart-label {
+  font-size: 14px;
+  font-weight: 650;
+  fill: var(--ink);
+}
+
+.chart-dot {
+  fill: var(--dot);
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-end {
+  fill: var(--ink);
+  stroke: var(--ground);
+  stroke-width: 2;
+}
+
+.chart-cursor {
+  stroke: var(--soft);
+}
+
+.chart-picked {
+  fill: var(--ground);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.entries summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-weight: 650;
+}
+
+.entries summary::-webkit-details-marker {
+  display: none;
+}
+
+.entries[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.entries li + li {
+  border-top: 1px solid var(--line);
+}
+
+.entries li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------- sign in and install */
+
+.home-icon {
+  display: grid;
+  flex: none;
+  gap: 6px;
+  justify-items: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.home-icon img {
+  border-radius: 19px;
+}
+
+.install-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.install-head h1 {
+  font-size: 27px;
+  line-height: 1.1;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+}
+
+.steps li + li {
+  border-top: 1px solid var(--line);
+}
+
+.steps b,
+.steps small {
+  display: block;
+}
+
+.steps b {
+  font-size: 17px;
+}
+
+.step-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.sign-in {
+  gap: 16px;
+  padding-top: calc(72px + env(safe-area-inset-top, 0px));
+}
+
+.sign-in .home-icon {
+  justify-items: start;
+}
+
+.sign-in form {
+  display: grid;
+  gap: 16px;
+}
+
+.missing {
+  display: grid;
+  gap: 8px;
+}
+
+.missing li {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.sign-out {
+  margin-top: auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:not(:disabled):hover,
+  .chip:hover,
+  .round:not(:disabled):hover {
+    opacity: 0.88;
+  }
+}

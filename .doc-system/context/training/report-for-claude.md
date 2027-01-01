@@ -3,7 +3,7 @@ name: report-for-claude
 description: Report for Claude — reportText sections and options, /report screen, about record, one link at /r/<token> that dies after 30 minutes or its last open, reports table, /api/report, checkLink, copy without a link
 tags: [report, sharing, security, fullstack]
 scope: fullstack
-last_updated: 31-12-2026
+last_updated: 01-01-2027
 ---
 
 # Report for Claude
@@ -34,7 +34,7 @@ It is plain text because Claude cannot read a page that needs JavaScript.
 - A dead or unknown address answers 404 with one sentence on how to get a new one.
 - The address stays under 250 characters, the most Claude's fetch tool takes.
 
-Making, seeing and cancelling a link needs a signed-in session, see [sign-in](../sign-in/passkeys.md). The service worker leaves `/r/` alone.
+Making, seeing and cancelling a link needs a signed-in session, see [sign-in](../sign-in/google-and-passkeys.md). The service worker leaves `/r/` alone.
 
 ## On the phone
 

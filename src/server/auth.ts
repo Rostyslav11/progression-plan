@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -10,16 +9,17 @@ import {
 import { APP_NAME } from '@/shared/app';
 import type { Config } from './config';
 import type { Db } from './db';
+import { newTrip, readAccount, signInUrl, type Trip } from './google';
 import { cookie, HttpError, readCookie } from './http';
-import { OWNER } from './people';
+import { personOf } from './people';
 import { hash, newToken } from './tokens';
 
 export type Context = { db: Db; config: Config };
 
 const SESSION_DAYS = 90;
 const CHALLENGE_MINUTES = 5;
-const SETUP_TRIES = 5;
-const SETUP_WINDOW_MINUTES = 15;
+/** Google may ask for a password and a code first. */
+const GOOGLE_MINUTES = 15;
 
 const isSecure = (origin: string) => origin.startsWith('https://');
 const rpId = (origin: string) => new URL(origin).hostname;
@@ -35,7 +35,7 @@ const setCookie = (base: string, token: string, seconds: number, secure: boolean
 
 // ---------------------------------------------------------------- sessions
 
-export type Session = { person: string; cookies: string[] };
+export type Session = { person: string; email: string | null; cookies: string[] };
 
 const sessionCookie = (token: string, secure: boolean) => setCookie('session', token, SESSION_DAYS * 86_400, secure);
 
@@ -57,19 +57,20 @@ async function startSession({ db }: Context, origin: string, person: string): Pr
 export async function readSession({ db, config }: Context, request: Request): Promise<Session | null> {
   const token = readToken(request, 'session');
   if (!token) return null;
-  const { rows } = await db.query<{ person: string; stale: boolean }>(
-    `select person, last_seen_at < now() - interval '1 day' as stale from sessions where token_hash = $1 and expires_at > now()`,
+  const { rows } = await db.query<{ person: string; email: string | null; stale: boolean }>(
+    `select s.person, p.email, s.last_seen_at < now() - interval '1 day' as stale
+     from sessions s join people p on p.id = s.person where s.token_hash = $1 and s.expires_at > now()`,
     [hash(token)],
   );
   const session = rows[0];
   if (!session) return null;
-  const { person } = session;
-  if (!session.stale) return { person, cookies: [] };
+  const { person, email } = session;
+  if (!session.stale) return { person, email, cookies: [] };
   await db.query(
     `update sessions set last_seen_at = now(), expires_at = now() + make_interval(days => $2) where token_hash = $1`,
     [hash(token), SESSION_DAYS],
   );
-  return { person, cookies: [sessionCookie(token, isSecure(config.origins[0] ?? ''))] };
+  return { person, email, cookies: [sessionCookie(token, isSecure(config.origins[0] ?? ''))] };
 }
 
 export async function requireSession(context: Context, request: Request): Promise<Session> {
@@ -86,75 +87,90 @@ export async function endSession({ db }: Context, request: Request, origin: stri
 
 // -------------------------------------------------------------- challenges
 
-type Purpose = 'register' | 'login';
+type Purpose = 'register' | 'login' | 'google';
 
-async function saveChallenge({ db }: Context, purpose: Purpose, challenge: string, origin: string): Promise<string> {
+type Details = {
+  /** Whose training the phone holds. Nobody else may sign in there. */
+  person?: string | null;
+  trip?: Trip;
+};
+
+type Challenge = { challenge: string; details: Details };
+
+async function saveChallenge({ db }: Context, purpose: Purpose, { challenge, details }: Challenge, origin: string): Promise<string> {
   const token = newToken();
+  const minutes = purpose === 'google' ? GOOGLE_MINUTES : CHALLENGE_MINUTES;
   await db.query(`delete from challenges where expires_at < now()`);
   await db.query(
-    `insert into challenges (token_hash, challenge, purpose, expires_at) values ($1, $2, $3, now() + make_interval(mins => $4))`,
-    [hash(token), challenge, purpose, CHALLENGE_MINUTES],
+    `insert into challenges (token_hash, challenge, purpose, details, expires_at) values ($1, $2, $3, $4::jsonb, now() + make_interval(mins => $5))`,
+    [hash(token), challenge, purpose, JSON.stringify(details), minutes],
   );
-  return setCookie('challenge', token, CHALLENGE_MINUTES * 60, isSecure(origin));
+  return setCookie('challenge', token, minutes * 60, isSecure(origin));
 }
 
 /** Deletes as it reads, so one answer can never be used twice. */
-async function takeChallenge({ db }: Context, purpose: Purpose, request: Request): Promise<string> {
+async function takeChallenge({ db }: Context, purpose: Purpose, request: Request): Promise<Challenge> {
   const token = readToken(request, 'challenge');
-  const { rows } = await db.query<{ challenge: string }>(
-    `delete from challenges where token_hash = $1 and purpose = $2 and expires_at > now() returning challenge`,
+  const { rows } = await db.query<Challenge>(
+    `delete from challenges where token_hash = $1 and purpose = $2 and expires_at > now() returning challenge, details`,
     [hash(token ?? ''), purpose],
   );
   if (!rows[0]) throw new HttpError(400, 'expired', 'That took too long. Try again.');
-  return rows[0].challenge;
+  return rows[0];
 }
 
-// -------------------------------------------------------------- setup code
+const endChallenge = (origin: string) => setCookie('challenge', '', 0, isSecure(origin));
 
-/**
- * The code is what lets a new device in, so it is guarded like a password. The try is
- * written down before the code is compared: many tries at once still count one by one.
- */
-async function checkSetupCode({ db, config }: Context, given: string): Promise<void> {
-  if (!config.setupCode) throw new HttpError(503, 'not_ready', 'The setup code is not set on the server yet.');
-  await db.query(`delete from setup_attempts where at < now() - make_interval(mins => $1)`, [SETUP_WINDOW_MINUTES]);
-  const attempt = await db.query<{ id: string }>(`insert into setup_attempts default values returning id`);
-  const { rows } = await db.query<{ tries: number }>(`select count(*)::int as tries from setup_attempts`);
-  if ((rows[0]?.tries ?? 0) > SETUP_TRIES) {
-    // A refused try does not count, or an impatient owner would keep the lock alive.
-    await db.query(`delete from setup_attempts where id = $1`, [attempt.rows[0]?.id]);
-    throw new HttpError(429, 'too_many_tries', `Too many tries. Wait ${SETUP_WINDOW_MINUTES} minutes.`);
-  }
-  // Hashing first gives both sides the same length, which timingSafeEqual needs.
-  const same = timingSafeEqual(Buffer.from(hash(given.trim())), Buffer.from(hash(config.setupCode)));
-  if (!same) throw new HttpError(403, 'wrong_code', 'That is not the setup code.');
-  await db.query(`delete from setup_attempts`);
+// ------------------------------------------------------------------ google
+
+/** Where to send the browser. `person` is whose training the phone holds, if any. */
+export async function beginGoogle(context: Context, origin: string, person: string | null) {
+  const { google } = context.config;
+  if (!google) throw new HttpError(503, 'not_ready', 'Sign-in with Google is not set up on the server yet.');
+  const trip = newTrip(origin);
+  const cookies = [await saveChallenge(context, 'google', { challenge: trip.state, details: { person, trip } }, origin)];
+  return { url: signInUrl(google, trip), cookies };
+}
+
+/** The browser is back from Google. Returns the cookies that sign it in. */
+export async function finishGoogle(context: Context, request: Request): Promise<string[]> {
+  const { google } = context.config;
+  // On an iPhone, Google may have opened in a window that does not share the app's cookies.
+  if (!readToken(request, 'challenge')) throw new HttpError(400, 'lost', 'This window did not start the sign-in.');
+  const { challenge, details } = await takeChallenge(context, 'google', request);
+  const answer = new URL(request.url).searchParams;
+  if (!google || !details.trip || answer.get('state') !== challenge) throw new HttpError(400, 'expired', 'That took too long. Try again.');
+  const code = answer.get('code');
+  if (!code) throw new HttpError(400, 'cancelled', 'Google did not sign you in.');
+  const account = await readAccount(google, details.trip, code);
+  const person = await personOf(context.db, context.config, account, details.person ?? null);
+  const { origin } = details.trip;
+  return [await startSession(context, origin, person), endChallenge(origin)];
 }
 
 // ---------------------------------------------------------------- passkeys
 
 type PasskeyRow = { id: string; person: string; public_key: string; counter: string | number; transports: string[] };
 
-export async function hasPasskey({ db }: Context): Promise<boolean> {
-  return (await db.query(`select 1 from passkeys limit 1`)).rows.length > 0;
+/** Whether this person has one, or anybody at all. */
+export async function hasPasskey({ db }: Context, person: string | null = null): Promise<boolean> {
+  return (await db.query(`select 1 from passkeys where $1::text is null or person = $1 limit 1`, [person])).rows.length > 0;
 }
 
-/** Starts adding a passkey. Needs the setup code, which is the owner's, unless this device is already signed in. */
-export async function beginRegistration(context: Context, request: Request, origin: string, setupCode: string | null) {
-  const session = await readSession(context, request);
-  if (!session) await checkSetupCode(context, setupCode ?? '');
-  const person = session?.person ?? OWNER;
+/** Starts adding a passkey for the person who is signed in. */
+export async function beginRegistration(context: Context, request: Request, origin: string) {
+  const { person, email } = await requireSession(context, request);
   const { rows } = await context.db.query<PasskeyRow>(`select id, transports from passkeys where person = $1`, [person]);
   const options = await generateRegistrationOptions({
     rpName: APP_NAME,
     rpID: rpId(origin),
-    userName: APP_NAME,
+    userName: email ?? APP_NAME,
     userID: new TextEncoder().encode(person),
     attestationType: 'none',
     excludeCredentials: rows.map((row) => ({ id: row.id, transports: row.transports })),
     authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
   });
-  return { options, cookies: [await saveChallenge(context, 'register', options.challenge, origin)] };
+  return { options, cookies: [await saveChallenge(context, 'register', { challenge: options.challenge, details: {} }, origin)] };
 }
 
 export async function finishRegistration(
@@ -163,10 +179,11 @@ export async function finishRegistration(
   origin: string,
   response: RegistrationResponseJSON,
 ): Promise<string[]> {
-  const expectedChallenge = await takeChallenge(context, 'register', request);
+  const { person } = await requireSession(context, request);
+  const { challenge } = await takeChallenge(context, 'register', request);
   const result = await verifyRegistrationResponse({
     response,
-    expectedChallenge,
+    expectedChallenge: challenge,
     expectedOrigin: origin,
     expectedRPID: rpId(origin),
     requireUserVerification: true,
@@ -175,7 +192,6 @@ export async function finishRegistration(
     throw new HttpError(400, 'not_verified', 'This passkey could not be checked. Try again.');
   }
   const { credential } = result.registrationInfo;
-  const person = (await readSession(context, request))?.person ?? OWNER;
   await context.db.query(`insert into passkeys (id, person, public_key, counter, transports) values ($1, $2, $3, $4, $5)`, [
     credential.id,
     person,
@@ -183,13 +199,16 @@ export async function finishRegistration(
     credential.counter,
     credential.transports ?? [],
   ]);
-  return [await startSession(context, origin, person), setCookie('challenge', '', 0, isSecure(origin))];
+  return [endChallenge(origin)];
 }
 
-/** Lists no passkeys: the phone knows its own, and a stranger learns nothing. */
-export async function beginLogin(context: Context, origin: string) {
+/**
+ * Lists no passkeys: the phone knows its own, and a stranger learns nothing. `person` is
+ * whose training the phone holds, if any.
+ */
+export async function beginLogin(context: Context, origin: string, person: string | null) {
   const options = await generateAuthenticationOptions({ rpID: rpId(origin), userVerification: 'required' });
-  return { options, cookies: [await saveChallenge(context, 'login', options.challenge, origin)] };
+  return { options, cookies: [await saveChallenge(context, 'login', { challenge: options.challenge, details: { person } }, origin)] };
 }
 
 export async function finishLogin(
@@ -197,16 +216,16 @@ export async function finishLogin(
   request: Request,
   origin: string,
   response: AuthenticationResponseJSON,
-): Promise<string[]> {
-  const expectedChallenge = await takeChallenge(context, 'login', request);
+): Promise<{ person: string; cookies: string[] }> {
+  const { challenge, details } = await takeChallenge(context, 'login', request);
   const { rows } = await context.db.query<PasskeyRow>(`select * from passkeys where id = $1`, [response.id]);
   const passkey = rows[0];
   if (!passkey) {
-    throw new HttpError(403, 'unknown_passkey', 'This passkey is not known here. Use the setup code to add this device.');
+    throw new HttpError(403, 'unknown_passkey', 'This passkey is not known here. Sign in with Google.');
   }
   const result = await verifyAuthenticationResponse({
     response,
-    expectedChallenge,
+    expectedChallenge: challenge,
     expectedOrigin: origin,
     expectedRPID: rpId(origin),
     requireUserVerification: true,
@@ -218,9 +237,13 @@ export async function finishLogin(
     },
   }).catch(() => null);
   if (!result?.verified) throw new HttpError(403, 'not_verified', 'This passkey could not be checked. Try again.');
+  const { person } = passkey;
+  if (details.person && details.person !== person) {
+    throw new HttpError(403, 'other_person', 'This phone holds the training of somebody else. Sign out first.');
+  }
   await context.db.query(`update passkeys set counter = $2, last_used_at = now() where id = $1`, [
     passkey.id,
     result.authenticationInfo.newCounter,
   ]);
-  return [await startSession(context, origin, passkey.person), setCookie('challenge', '', 0, isSecure(origin))];
+  return { person, cookies: [await startSession(context, origin, person), endChallenge(origin)] };
 }

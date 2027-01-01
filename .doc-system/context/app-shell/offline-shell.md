@@ -3,7 +3,7 @@ name: offline-shell
 description: Offline app shell — single static page, next.config rewrites, client router, public/sw.js cache, update-ready banner, security headers
 tags: [pwa, offline, service-worker, frontend]
 scope: frontend
-last_updated: 31-12-2026
+last_updated: 01-01-2027
 ---
 
 # Offline shell
@@ -39,5 +39,5 @@ It is registered only in production builds.
 
 - [Look and Home Screen install](look-and-install.md)
 - [Sync](../data-sync/sync.md)
-- [Sign-in](../sign-in/passkeys.md)
+- [Sign-in](../sign-in/google-and-passkeys.md)
 - [Logging a workout](../training/logging.md)

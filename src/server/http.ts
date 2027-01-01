@@ -22,6 +22,13 @@ export function plain(text: string, status = 200): Response {
   return new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
+/** Sends the browser on to a page of the app. */
+export function goTo(path: string, cookies: string[] = []): Response {
+  const headers = new Headers({ Location: path, 'Cache-Control': 'no-store' });
+  for (const cookie of cookies) headers.append('Set-Cookie', cookie);
+  return new Response(null, { status: 303, headers });
+}
+
 /** Turns thrown errors into answers. Unknown ones are logged and never described to the caller. */
 export async function respond(run: () => Promise<Response>): Promise<Response> {
   try {

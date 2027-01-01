@@ -66,5 +66,4 @@ jobs:
           VERCEL: '1'
           VERCEL_ENV: production
           VERCEL_PROJECT_PRODUCTION_URL: progression.example
-          SETUP_CODE: only-for-these-tests
       - run: npx playwright test

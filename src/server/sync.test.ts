@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Change } from '@/shared/records';
 import { addPerson, testDb } from '@/test/db';
-import { OWNER } from './people';
+import { OWNER } from '@/shared/people';
 import { PAGE, sync } from './sync';
 
 const NOW = 1_900_000_000_000;
@@ -46,10 +46,10 @@ describe('sync', () => {
     expect((await push([weight('2030-01-01', 72, NOW + 1)], 1)).changes).toEqual([weight('2030-01-01', 72, NOW + 1)]);
   });
 
-  it('keeps two people apart', async () => {
+  it('keeps two people apart, also when they save the same thing', async () => {
     await push([weight('2030-01-01', 70)]);
-    const sams = await push([weight('2030-01-02', 60)], 0, 'sam');
-    expect(sams).toEqual({ cursor: 2, changes: [weight('2030-01-02', 60)], more: false, rejected: [] });
+    const sams = await push([weight('2030-01-01', 60)], 0, 'sam');
+    expect(sams).toEqual({ cursor: 2, changes: [weight('2030-01-01', 60)], more: false, rejected: [] });
     expect((await push([])).changes).toEqual([weight('2030-01-01', 70)]);
   });
 

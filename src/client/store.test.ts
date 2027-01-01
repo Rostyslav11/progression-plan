@@ -1,3 +1,4 @@
+import { openDB } from 'idb';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Change, SyncResponse } from '@/shared/records';
 import { Store } from './store';
@@ -20,12 +21,12 @@ describe('Store', () => {
   it('keeps what was saved after the app is closed', async () => {
     const { store, name } = await openStore();
     await store.save('bodyweight', '2030-01-01', weight('2030-01-01', 70));
-    await store.markOpened();
+    await store.markOpened({ id: 'sam', email: 'sam@example.com' });
     store.close();
 
     const { store: again } = await openStore(name);
     expect(again.get('bodyweight', '2030-01-01')).toEqual(weight('2030-01-01', 70));
-    expect(again.opened).toBe(true);
+    expect([again.opened, again.person, again.email]).toEqual([true, 'sam', 'sam@example.com']);
     expect(again.summary()).toEqual({ waiting: 1, refused: 0, lastSynced: null });
   });
 
@@ -124,12 +125,22 @@ describe('Store', () => {
   it('leaves nothing behind after signing out', async () => {
     const { store, name } = await openStore();
     await store.save('settings', 'app', { goalKg: 65 });
-    await store.markOpened();
+    await store.markOpened({ id: 'sam', email: 'sam@example.com' });
     await store.clear();
     expect(store.list('settings')).toEqual([]);
     store.close();
     const { store: again } = await openStore(name);
-    expect([again.opened, again.cursor, again.list('settings')]).toEqual([false, 0, []]);
+    expect([again.opened, again.email, again.cursor, again.list('settings')]).toEqual([false, null, 0, []]);
+  });
+
+  it('belongs to the owner on a phone from before there were profiles', async () => {
+    const { store, name } = await openStore();
+    store.close();
+    const old = await openDB(name);
+    await old.put('meta', true, 'opened');
+    old.close();
+    const { store: again } = await openStore(name);
+    expect([again.opened, again.person, again.email]).toEqual([true, 'owner', null]);
   });
 
   it('says so when it is used too early', async () => {

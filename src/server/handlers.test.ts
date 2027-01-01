@@ -1,25 +1,34 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeAuthenticator } from '@/test/authenticator';
-import { addPerson, addSession, testDb } from '@/test/db';
+import { testDb } from '@/test/db';
+import { FakeGoogle, GOOGLE } from '@/test/google';
 import type { Config } from './config';
 import { createHandlers, handlers as liveHandlers } from './handlers';
 import * as routes from '@/test/routes';
 
 const ORIGIN = 'https://app.example.com';
-const CODE = 'a-long-setup-code-1';
+const OWNER = { sub: '1', email: 'the.owner@gmail.com' };
+const SAM = { sub: '2', email: 'sam@example.com' };
 
 let db: Awaited<ReturnType<typeof testDb>>;
 let config: Config;
+let google: FakeGoogle;
 const handlers = createHandlers(() => config, () => db);
 
 beforeAll(async () => {
   db = await testDb();
-  await addPerson(db, 'sam');
 }, 30_000);
 afterAll(() => db.close());
 beforeEach(async () => {
-  config = { databaseUrl: 'postgres://test', setupCode: CODE, origins: [ORIGIN] };
-  await db.query('truncate records, passkeys, sessions, challenges, setup_attempts, reports');
+  config = { databaseUrl: 'postgres://test', google: GOOGLE, ownerEmail: 'TheOwner@gmail.com', maxProfiles: 3, origins: [ORIGIN] };
+  google = new FakeGoogle();
+  vi.stubGlobal('fetch', async (url: string, init: { body: URLSearchParams }) => {
+    expect(url).toBe(GOOGLE.tokenUrl);
+    return google.trade(init.body);
+  });
+  await db.query('truncate records, passkeys, sessions, challenges, reports');
+  await db.query(`delete from people where id <> 'owner'`);
+  await db.query('update people set email = null, google_id = null');
 });
 
 const READS: (keyof typeof handlers)[] = ['status', 'reportState'];
@@ -40,6 +49,11 @@ class Browser {
       body: READS.includes(name) ? undefined : typeof body === 'string' ? body : JSON.stringify(body ?? {}),
     });
     const response = await handlers[name](request);
+    this.keepCookies(response);
+    return { status: response.status, body: await response.json() };
+  }
+
+  private keepCookies(response: Response) {
     this.lastSetCookies = response.headers.getSetCookie();
     for (const cookie of this.lastSetCookies) {
       const [pair = ''] = cookie.split(';');
@@ -47,41 +61,205 @@ class Browser {
       if (value) this.cookies.set(key, value);
       else this.cookies.delete(key);
     }
-    return { status: response.status, body: await response.json() };
   }
 
-  async setUp(device = new FakeAuthenticator(ORIGIN), setupCode: string | null = CODE) {
-    const options = await this.send('registerOptions', { setupCode });
+  /** Comes back from Google, as a plain visit to an address. Returns the page it ends on. */
+  async comeBack(address: string) {
+    const headers = new Headers({ cookie: [...this.cookies].map(([key, value]) => `${key}=${value}`).join('; ') });
+    const response = await handlers.googleCallback(new Request(address, { headers }));
+    this.keepCookies(response);
+    expect(response.status).toBe(303);
+    return response.headers.get('location');
+  }
+
+  /** `person` is whose training the phone holds already. */
+  async withGoogle(account = OWNER, person: string | null = null) {
+    const { body } = await this.send('googleStart', { person });
+    return this.comeBack(google.pick(body.url, account));
+  }
+
+  async addFaceId(device = new FakeAuthenticator(this.origin ?? ORIGIN)) {
+    const options = await this.send('registerOptions');
     return options.status === 200 ? this.send('registerVerify', device.register(options.body)) : options;
   }
 
-  async signIn(device: FakeAuthenticator) {
-    const options = await this.send('loginOptions');
+  async signIn(device: FakeAuthenticator, person: string | null = null) {
+    const options = await this.send('loginOptions', { person });
     return this.send('loginVerify', device.login(options.body));
   }
 }
 
+/** A browser the owner, or somebody else, has signed in on. */
+async function signedIn(account = OWNER) {
+  const browser = new Browser();
+  expect(await browser.withGoogle(account)).toBe('/');
+  return browser;
+}
+
+const me = async (browser: Browser) => (await browser.send('status')).body.person as { id: string; email: string; passkey: boolean } | null;
+
 const NOTHING = { cursor: 0, changes: [] };
 
-describe('setting up and signing in', () => {
-  it('lets the owner in with the setup code, then with the passkey alone', async () => {
+describe('signing in with Google', () => {
+  it('opens what was saved before there were profiles to the owner', async () => {
+    const browser = new Browser();
+    expect((await browser.send('status')).body).toEqual({ missing: [], google: true, hasPasskey: false, signedIn: false, person: null });
+    expect(await browser.withGoogle()).toBe('/');
+    expect((await browser.send('status')).body).toMatchObject({ signedIn: true, person: { id: 'owner', email: OWNER.email, passkey: false } });
+    expect((await browser.send('sync', NOTHING)).status).toBe(200);
+  });
+
+  it('asks Google for the address and nothing else, and lets the person choose the account', async () => {
+    const { body } = await new Browser().send('googleStart', {});
+    const query = new URL(body.url).searchParams;
+    expect(query.get('scope')).toBe('openid email');
+    expect(query.get('prompt')).toBe('select_account');
+    expect(query.get('redirect_uri')).toBe(`${ORIGIN}/api/auth/google/callback`);
+    expect(body.url).not.toContain(GOOGLE.clientSecret);
+  });
+
+  it('gives anybody else an empty profile of their own, and the same one next time', async () => {
+    const sam = (await me(await signedIn(SAM)))!;
+    expect(sam.id).not.toBe('owner');
+    expect(await me(await signedIn({ ...SAM, email: 'sam-moved@example.com' }))).toEqual({ ...sam, email: 'sam-moved@example.com' });
+    expect((await me(await signedIn({ sub: '3', email: 'kim@example.com' })))!.id).not.toBe(sam.id);
+  });
+
+  it('stops making profiles when there is no more room, and still lets in who has one', async () => {
+    config.maxProfiles = 2;
+    await signedIn(SAM);
+    const late = new Browser();
+    expect(await late.withGoogle({ sub: '3', email: 'kim@example.com' })).toBe('/more?problem=full');
+    expect(await me(late)).toBeNull();
+    await signedIn(SAM);
+    await signedIn();
+  });
+
+  it('makes one profile when somebody signs in twice at once', async () => {
+    const both = await Promise.all([signedIn(SAM), signedIn(SAM)]);
+    expect(await me(both[0]!)).toEqual(await me(both[1]!));
+  });
+
+  it('never gives a profile to another account with the same address', async () => {
+    const before = (await me(await signedIn(SAM)))!;
+    const after = (await me(await signedIn({ sub: '9', email: SAM.email })))!;
+    expect(after.id).not.toBe(before.id);
+    // The first one still comes in by Google's number.
+    expect((await me(await signedIn({ sub: SAM.sub, email: 'sam-new@example.com' })))!.id).toBe(before.id);
+  });
+
+  it('follows the owner’s address when it is corrected in the settings', async () => {
+    config.ownerEmail = 'a-typo@example.com';
+    expect((await me(await signedIn()))!.id).not.toBe('owner');
+    config.ownerEmail = OWNER.email;
+    expect((await me(await signedIn()))!.id).toBe('owner');
+  });
+
+  it('refuses somebody else on a phone that holds training, and makes them no profile', async () => {
+    const phone = new Browser();
+    expect(await phone.withGoogle(SAM, 'owner')).toBe('/more?problem=other_person');
+    expect(await me(phone)).toBeNull();
+    expect((await db.query('select id from people')).rows).toEqual([{ id: 'owner' }]);
+    expect(await phone.withGoogle(OWNER, 'owner')).toBe('/');
+  });
+
+  it('accepts an answer once, in time, and only in the browser that asked', async () => {
+    const browser = new Browser();
+    const address = google.pick((await browser.send('googleStart', {})).body.url, OWNER);
+    expect(await new Browser().comeBack(address)).toBe('/more?problem=lost');
+    const thief = new Browser();
+    await thief.send('googleStart', {});
+    expect(await thief.comeBack(address)).toBe('/more?problem=expired');
+    const copy = new Browser();
+    copy.cookies = new Map(browser.cookies);
+    expect(await browser.comeBack(address)).toBe('/');
+    expect(await copy.comeBack(address)).toBe('/more?problem=expired');
+
+    const late = new Browser();
+    const lateAddress = google.pick((await late.send('googleStart', {})).body.url, OWNER);
+    await db.query(`update challenges set expires_at = now() - interval '1 second'`);
+    expect(await late.comeBack(lateAddress)).toBe('/more?problem=expired');
+  });
+
+  it('comes back to the app when the person changes their mind', async () => {
+    const browser = new Browser();
+    const { body } = await browser.send('googleStart', {});
+    const state = new URL(body.url).searchParams.get('state');
+    expect(await browser.comeBack(`${ORIGIN}/api/auth/google/callback?error=access_denied&state=${state}`)).toBe('/more?problem=cancelled');
+  });
+
+  it('believes only a fresh answer that is meant for this app, about a checked address', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    for (const claims of [
+      { iss: 'https://evil.example' },
+      { aud: 'another-app' },
+      { exp: 1 },
+      { nonce: 'from-another-sign-in' },
+      { email_verified: false },
+      { email_verified: 'false' },
+      { email: undefined },
+    ]) {
+      google.claims = claims;
+      expect(await new Browser().withGoogle()).toBe('/more?problem=google_failed');
+    }
+    google.claims = { email_verified: 'true' };
+    expect(await new Browser().withGoogle()).toBe('/');
+
+    config.google = { ...GOOGLE, clientSecret: 'an old one' };
+    expect(await new Browser().withGoogle()).toBe('/more?problem=google_failed');
+    // The log says which setting to look at, and not what is in it.
+    expect(log.mock.calls.at(-1)).toContain('invalid_client');
+    expect(JSON.stringify(log.mock.calls)).not.toContain('an old one');
+    for (const answer of [() => Promise.reject(new TypeError('fetch failed')), async () => new Response('<html>'), async () => Response.json({ id_token: 'x' })]) {
+      vi.stubGlobal('fetch', answer);
+      expect(await new Browser().withGoogle()).toBe('/more?problem=google_failed');
+    }
+  });
+});
+
+describe('signing in with Face ID', () => {
+  it('lets a person in with the passkey alone once it is set up', async () => {
     const phone = new FakeAuthenticator(ORIGIN);
-    const safari = new Browser();
-    expect((await safari.send('status')).body).toEqual({ missing: [], hasPasskey: false, signedIn: false });
-    expect(await safari.setUp(phone)).toEqual({ status: 200, body: { ok: true } });
-    expect((await safari.send('status')).body).toEqual({ missing: [], hasPasskey: true, signedIn: true });
+    const safari = await signedIn();
+    expect(await safari.addFaceId(phone)).toEqual({ status: 200, body: { ok: true } });
+    expect((await safari.send('status')).body).toMatchObject({ hasPasskey: true, person: { passkey: true } });
 
     const installed = new Browser();
     expect((await installed.send('sync', NOTHING)).status).toBe(401);
-    expect((await installed.signIn(phone)).status).toBe(200);
+    expect(await installed.signIn(phone)).toEqual({ status: 200, body: { ok: true, person: 'owner' } });
     expect((await installed.send('sync', NOTHING)).status).toBe(200);
     // Used again: the counter went up and was stored.
     expect((await new Browser().signIn(phone)).status).toBe(200);
   });
 
-  it('sets cookies that scripts and other sites cannot use', async () => {
+  it('keeps working without Google', async () => {
+    const phone = new FakeAuthenticator(ORIGIN);
+    await (await signedIn()).addFaceId(phone);
+    config.google = null;
     const browser = new Browser();
-    await browser.setUp();
+    expect((await browser.send('status')).body).toMatchObject({ missing: [], google: false, hasPasskey: true });
+    expect((await browser.signIn(phone)).status).toBe(200);
+    expect((await browser.send('googleStart', {})).body.error).toBe('not_ready');
+  });
+
+  it('is set up by who is signed in, and by nobody else', async () => {
+    const browser = await signedIn();
+    await browser.addFaceId();
+    expect((await browser.addFaceId()).status).toBe(200);
+    expect((await new Browser().addFaceId()).body.error).toBe('signed_out');
+    const options = await browser.send('registerOptions');
+    browser.cookies.delete('__Host-session');
+    expect((await browser.send('registerVerify', new FakeAuthenticator(ORIGIN).register(options.body))).body.error).toBe('signed_out');
+    expect((await db.query('select 1 from passkeys')).rows).toHaveLength(2);
+  });
+
+  it('shows the address the passkey is for', async () => {
+    const { body } = await (await signedIn(SAM)).send('registerOptions');
+    expect(body.user.name).toBe(SAM.email);
+  });
+
+  it('sets cookies that scripts and other sites cannot use', async () => {
+    const browser = await signedIn();
     const session = browser.lastSetCookies.find((cookie) => cookie.startsWith('__Host-session='));
     for (const part of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/']) expect(session).toContain(part);
     const { rows } = await db.query('select token_hash from sessions');
@@ -92,36 +270,9 @@ describe('setting up and signing in', () => {
   it('works on localhost, where cookies cannot be secure', async () => {
     config.origins = ['http://localhost:3000'];
     const browser = new Browser('http://localhost:3000');
-    expect((await browser.setUp(new FakeAuthenticator('http://localhost:3000'))).status).toBe(200);
+    expect(await browser.withGoogle()).toBe('/');
+    expect((await browser.addFaceId()).status).toBe(200);
     expect([...browser.cookies.keys()]).toEqual(['session']);
-  });
-
-  it('refuses a wrong setup code, and every code after five tries', async () => {
-    const thief = new Browser();
-    for (let i = 0; i < 5; i += 1) expect((await thief.setUp(undefined, `guess-${i}`)).body.error).toBe('wrong_code');
-    expect((await thief.setUp()).status).toBe(429);
-    expect((await db.query('select 1 from setup_attempts')).rows).toHaveLength(5);
-    await db.query(`update setup_attempts set at = at - interval '16 minutes'`);
-    expect((await thief.setUp()).status).toBe(200);
-  });
-
-  it('counts tries that arrive at the same moment', async () => {
-    const tries = await Promise.all(Array.from({ length: 12 }, () => new Browser().setUp(undefined, 'guess')));
-    expect(tries.filter((answer) => answer.status === 403).length).toBeLessThanOrEqual(5);
-  });
-
-  it('forgets earlier slips once the right code is given', async () => {
-    await new Browser().setUp(undefined, 'slip');
-    await new Browser().setUp();
-    expect((await db.query('select * from setup_attempts')).rows).toEqual([]);
-  });
-
-  it('lets a signed-in device add another passkey without the code', async () => {
-    const browser = new Browser();
-    await browser.setUp();
-    expect((await browser.setUp(new FakeAuthenticator(ORIGIN), null)).status).toBe(200);
-    expect((await new Browser().setUp(new FakeAuthenticator(ORIGIN), null)).status).toBe(403);
-    expect((await db.query('select 1 from passkeys')).rows).toHaveLength(2);
   });
 
   it('refuses a passkey it does not know', async () => {
@@ -129,16 +280,17 @@ describe('setting up and signing in', () => {
   });
 
   it('refuses a passkey used on a look-alike site, or without Face ID', async () => {
+    const browser = await signedIn();
     const lookalike = new FakeAuthenticator('https://app.example.net', 'app.example.com');
-    expect((await new Browser().setUp(lookalike)).body.error).toBe('not_verified');
+    expect((await browser.addFaceId(lookalike)).body.error).toBe('not_verified');
     const noFace = new FakeAuthenticator(ORIGIN, undefined, false);
-    expect((await new Browser().setUp(noFace)).body.error).toBe('not_verified');
+    expect((await browser.addFaceId(noFace)).body.error).toBe('not_verified');
     expect((await db.query('select 1 from passkeys')).rows).toEqual([]);
   });
 
   it('refuses a forged signature', async () => {
     const phone = new FakeAuthenticator(ORIGIN);
-    await new Browser().setUp(phone);
+    await (await signedIn()).addFaceId(phone);
     const browser = new Browser();
     const options = await browser.send('loginOptions');
     const answer = phone.login(options.body);
@@ -148,7 +300,7 @@ describe('setting up and signing in', () => {
 
   it('accepts each answer once, and only in time', async () => {
     const phone = new FakeAuthenticator(ORIGIN);
-    await new Browser().setUp(phone);
+    await (await signedIn()).addFaceId(phone);
     const browser = new Browser();
     const answer = phone.login((await browser.send('loginOptions')).body);
     const replay = new Browser();
@@ -165,8 +317,7 @@ describe('setting up and signing in', () => {
 
 describe('sessions', () => {
   it('renews the 90 days once a day, and not on every request', async () => {
-    const browser = new Browser();
-    await browser.setUp();
+    const browser = await signedIn();
     await browser.send('sync', NOTHING);
     expect(browser.lastSetCookies).toEqual([]);
     await db.query(`update sessions set last_seen_at = now() - interval '2 days', expires_at = now() + interval '1 day'`);
@@ -177,12 +328,11 @@ describe('sessions', () => {
   });
 
   it('ends on time and on sign-out', async () => {
-    const browser = new Browser();
-    await browser.setUp();
+    const browser = await signedIn();
     await db.query(`update sessions set expires_at = now() - interval '1 second'`);
     expect((await browser.send('sync', NOTHING)).body.error).toBe('signed_out');
 
-    await browser.setUp();
+    await browser.withGoogle();
     const stolen = new Browser();
     stolen.cookies = new Map(browser.cookies);
     expect((await browser.send('logout')).status).toBe(200);
@@ -192,24 +342,32 @@ describe('sessions', () => {
 });
 
 describe('two people', () => {
-  const weighIn = (day: string, kg: number) => ({
+  const both = async () => {
+    const [owner, sam] = [await signedIn(), await signedIn(SAM)];
+    const { id } = (await me(sam))!;
+    return { owner, sam, id };
+  };
+  const weighIn = (day: string, kg: number, person?: string) => ({
+    ...(person && { person }),
     cursor: 0,
     changes: [{ kind: 'bodyweight', id: day, data: { day, kg }, updatedAt: 1, deleted: false }],
   });
-  const both = async () => {
-    const owner = new Browser();
-    await owner.setUp();
-    const sam = new Browser();
-    sam.cookies.set('__Host-session', await addSession(db, 'sam'));
-    return { owner, sam };
-  };
-  const days = (answer: { body: { changes: { id: string }[] } }) => answer.body.changes.map((change) => change.id);
+  const weights = (answer: { body: { changes: { data: { kg: number } }[] } }) => answer.body.changes.map((change) => change.data.kg);
 
-  it('each see only what is theirs', async () => {
-    const { owner, sam } = await both();
-    expect(days(await owner.send('sync', weighIn('2030-01-01', 70)))).toEqual(['2030-01-01']);
-    expect(days(await sam.send('sync', weighIn('2030-01-02', 60)))).toEqual(['2030-01-02']);
-    expect(days(await owner.send('sync', NOTHING))).toEqual(['2030-01-01']);
+  it('each see only what is theirs, also on the same day', async () => {
+    const { owner, sam, id } = await both();
+    expect(weights(await owner.send('sync', weighIn('2030-01-01', 70)))).toEqual([70]);
+    expect(weights(await sam.send('sync', weighIn('2030-01-01', 60, id)))).toEqual([60]);
+    expect(weights(await owner.send('sync', NOTHING))).toEqual([70]);
+  });
+
+  it('never mix when one signs in on a phone that holds the training of the other', async () => {
+    const { sam, id } = await both();
+    // An app from before there were profiles does not say whose training it holds: the owner's.
+    for (const body of [weighIn('2030-01-01', 70, 'owner'), weighIn('2030-01-01', 70)]) {
+      expect((await sam.send('sync', body)).body.error).toBe('signed_out');
+    }
+    expect(weights(await sam.send('sync', { ...NOTHING, person: id }))).toEqual([]);
   });
 
   it('each have a report link of their own', async () => {
@@ -221,15 +379,15 @@ describe('two people', () => {
     expect((await owner.send('reportState')).body.link).toMatchObject({ opensLeft: 3 });
   });
 
-  it('each sign in with their own passkey', async () => {
-    const { owner, sam } = await both();
-    await owner.send('sync', weighIn('2030-01-01', 70));
-    await sam.send('sync', weighIn('2030-01-02', 60));
+  it('each sign in with their own passkey, and not on the phone of the other', async () => {
+    const { sam, id } = await both();
     const samsPhone = new FakeAuthenticator(ORIGIN);
-    expect((await sam.setUp(samsPhone, null)).status).toBe(200);
-    const installed = new Browser();
-    await installed.signIn(samsPhone);
-    expect(days(await installed.send('sync', NOTHING))).toEqual(['2030-01-02']);
+    expect((await sam.addFaceId(samsPhone)).status).toBe(200);
+    expect((await new Browser().signIn(samsPhone)).body.person).toBe(id);
+    expect((await new Browser().signIn(samsPhone, id)).status).toBe(200);
+    const phone = new Browser();
+    expect((await phone.signIn(samsPhone, 'owner')).body.error).toBe('other_person');
+    expect(await me(phone)).toBeNull();
   });
 });
 
@@ -239,11 +397,6 @@ describe('the link to a report', () => {
   const visit = async (token: string, method: 'GET' | 'HEAD' = 'GET') => {
     const response = await handlers[method === 'GET' ? 'openReport' : 'peekReport'](new Request(`${ORIGIN}/r/${token}`, { method }));
     return { status: response.status, headers: response.headers, text: await response.text() };
-  };
-  const signedIn = async () => {
-    const browser = new Browser();
-    await browser.setUp();
-    return browser;
   };
   const make = async (browser: Browser, opens = 3) => (await browser.send('createReport', { text, opens })).body as { token: string };
   const saved = async () => (await db.query('select * from reports')).rows;
@@ -312,7 +465,7 @@ describe('the link to a report', () => {
     expect(JSON.stringify(await saved())).not.toContain(token);
   });
 
-  it('is made, seen and cancelled by the owner alone', async () => {
+  it('is made, seen and cancelled only by who is signed in', async () => {
     const { token } = await make(await signedIn());
     const stranger = new Browser();
     for (const name of ['createReport', 'reportState', 'cancelReport'] as const) {
@@ -330,20 +483,18 @@ describe('the link to a report', () => {
 
 describe('requests', () => {
   it('refuses anything sent by another site, even with a good cookie', async () => {
-    const browser = new Browser();
-    await browser.setUp();
+    const browser = await signedIn();
     for (const origin of ['https://evil.example', null]) {
       const other = new Browser(origin);
       other.cookies = browser.cookies;
-      for (const name of ['sync', 'logout', 'createReport', 'cancelReport', 'registerOptions', 'registerVerify', 'loginOptions', 'loginVerify'] as const) {
+      for (const name of ['sync', 'logout', 'createReport', 'cancelReport', 'googleStart', 'registerOptions', 'registerVerify', 'loginOptions', 'loginVerify'] as const) {
         expect((await other.send(name, NOTHING)).body.error).toBe('wrong_origin');
       }
     }
   });
 
   it('refuses bodies that are not what it asked for', async () => {
-    const browser = new Browser();
-    await browser.setUp();
+    const browser = await signedIn();
     expect((await browser.send('sync', '{')).status).toBe(400);
     expect((await browser.send('sync', { cursor: -1, changes: [] })).status).toBe(400);
     expect((await browser.send('loginVerify', { id: 5 })).status).toBe(400);
@@ -351,11 +502,11 @@ describe('requests', () => {
   });
 
   it('says what is missing before it is set up, and nothing else works', async () => {
-    config = { databaseUrl: null, setupCode: null, origins: [ORIGIN] };
+    config = { ...config, databaseUrl: null, google: null };
     expect((await new Browser().send('status')).body.missing).toHaveLength(2);
     expect((await new Browser().send('sync', NOTHING)).status).toBe(503);
-    config = { databaseUrl: 'postgres://test', setupCode: null, origins: [ORIGIN] };
-    expect((await new Browser().setUp(undefined, '')).body.error).toBe('not_ready');
+    config.databaseUrl = 'postgres://test';
+    expect((await new Browser().send('status')).body).toMatchObject({ missing: [expect.stringContaining('GOOGLE_CLIENT_ID')], google: false });
   });
 
   it('hides the details of a failure from the caller', async () => {
@@ -368,11 +519,16 @@ describe('requests', () => {
     expect(response.status).toBe(500);
     expect(await response.text()).not.toContain('hunter2');
     expect(log).toHaveBeenCalledOnce();
+
+    const page = await failing.googleCallback(new Request(`${ORIGIN}/api/auth/google/callback?code=x`, { headers: { cookie: '__Host-challenge=x' } }));
+    expect(page.headers.get('location')).toBe('/more?problem=server_error');
   });
 });
 
 it('connects every address to its own handler', () => {
   expect(routes.status.GET).toBe(liveHandlers.status);
+  expect(routes.googleStart.POST).toBe(liveHandlers.googleStart);
+  expect(routes.googleCallback.GET).toBe(liveHandlers.googleCallback);
   expect(routes.registerOptions.POST).toBe(liveHandlers.registerOptions);
   expect(routes.registerVerify.POST).toBe(liveHandlers.registerVerify);
   expect(routes.loginOptions.POST).toBe(liveHandlers.loginOptions);

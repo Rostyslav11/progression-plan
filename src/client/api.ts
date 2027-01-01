@@ -30,7 +30,19 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   return value as T;
 }
 
-export type Status = { missing: string[]; hasPasskey: boolean; signedIn: boolean };
+/** Who is signed in. The address is empty until they have come in with Google. */
+export type Person = { id: string; email: string | null };
+
+export type Status = {
+  /** What the server still needs before anybody can sign in. */
+  missing: string[];
+  google: boolean;
+  /** Whether anybody has a passkey here. */
+  hasPasskey: boolean;
+  signedIn: boolean;
+  /** `passkey`: whether this person has one. */
+  person: (Person & { passkey: boolean }) | null;
+};
 
 export const api = {
   status: () => call<Status>('/api/auth/status'),

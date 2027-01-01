@@ -9,6 +9,8 @@ import {
   type Rejected,
   type SyncResponse,
 } from '@/shared/records';
+import { OWNER } from '@/shared/people';
+import type { Person } from './api';
 
 /** Where a record stands with the server. Kept as numbers because they are indexed. */
 const SYNCED = 0;
@@ -24,6 +26,9 @@ type Meta = {
   lastSynced: number;
   /** Set once somebody has signed in here, so the app can open without a connection. */
   opened: boolean;
+  /** Whose training this is. Missing on a phone from before there were profiles: the owner's. */
+  person: string;
+  email: string | null;
 };
 
 interface Schema extends DBSchema {
@@ -150,6 +155,14 @@ export class Store {
     return this.meta.opened ?? false;
   }
 
+  get person(): string {
+    return this.meta.person ?? OWNER;
+  }
+
+  get email(): string | null {
+    return this.meta.email ?? null;
+  }
+
   // ---------------------------------------------------------------- writing
 
   /** Resolves once the phone itself has it. Throws if the value is not allowed or cannot be stored. */
@@ -197,9 +210,13 @@ export class Store {
     this.changed([kind]);
   }
 
-  async markOpened(): Promise<void> {
-    await this.database.put('meta', true, 'opened');
-    this.meta.opened = true;
+  /** From now on the app opens without asking who it is. */
+  async markOpened({ id, email }: Person): Promise<void> {
+    const opened = { opened: true, person: id, email };
+    const tx = this.database.transaction('meta', 'readwrite');
+    await Promise.all([...Object.entries(opened).map(([key, value]) => tx.store.put(value, key)), tx.done]);
+    this.meta = { ...this.meta, ...opened };
+    this.changed([]);
   }
 
   private changed(kinds: Iterable<string>): void {

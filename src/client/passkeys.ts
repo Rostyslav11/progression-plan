@@ -6,17 +6,18 @@ import {
 } from '@simplewebauthn/browser';
 import { api, ApiError } from './api';
 
-/** Adds this device. The setup code proves it is the owner asking. */
-export async function addPasskey(setupCode: string | null): Promise<void> {
-  const optionsJSON = await api.post<PublicKeyCredentialCreationOptionsJSON>('/api/auth/register/options', { setupCode });
+/** Lets the person who is signed in come back with Face ID. */
+export async function addPasskey(): Promise<void> {
+  const optionsJSON = await api.post<PublicKeyCredentialCreationOptionsJSON>('/api/auth/register/options', {});
   const response = await startRegistration({ optionsJSON }).catch(explain);
   await api.post('/api/auth/register/verify', response);
 }
 
-export async function signIn(): Promise<void> {
-  const optionsJSON = await api.post<PublicKeyCredentialRequestOptionsJSON>('/api/auth/login/options', {});
+/** `person` is whose training this phone holds, if any: nobody else may sign in then. Returns who did. */
+export async function signIn(person: string | null): Promise<string> {
+  const optionsJSON = await api.post<PublicKeyCredentialRequestOptionsJSON>('/api/auth/login/options', { person });
   const response = await startAuthentication({ optionsJSON }).catch(explain);
-  await api.post('/api/auth/login/verify', response);
+  return (await api.post<{ person: string }>('/api/auth/login/verify', response)).person;
 }
 
 /** Browsers say "NotAllowedError" for almost everything, so say what the person can do. */

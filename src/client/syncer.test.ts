@@ -35,9 +35,16 @@ describe('Syncer', () => {
     const send = server();
     const syncer = new Syncer(store, send);
     await syncer.sync();
-    expect(send).toHaveBeenCalledExactlyOnceWith({ cursor: 0, changes: [expect.objectContaining({ id: '2030-01-01' })] });
+    expect(send).toHaveBeenCalledExactlyOnceWith({ person: 'owner', cursor: 0, changes: [expect.objectContaining({ id: '2030-01-01' })] });
     expect(store.summary().waiting).toBe(0);
     expect(syncer.state()).toEqual({ busy: false, problem: null });
+  });
+
+  it('says whose training the phone holds', async () => {
+    await store.markOpened({ id: 'sam', email: null });
+    const send = server();
+    await new Syncer(store, send).sync();
+    expect(send.mock.calls[0]?.[0].person).toBe('sam');
   });
 
   it('keeps asking while the server has more', async () => {

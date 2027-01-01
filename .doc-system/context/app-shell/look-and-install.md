@@ -3,7 +3,7 @@ name: look-and-install
 description: Look and Home Screen install — APP_NAME, icons from assets/icon.svg, manifest, install guide screen, colour tokens, data-theme, Archivo font, chart style
 tags: [design, pwa, frontend]
 scope: frontend
-last_updated: 31-12-2026
+last_updated: 01-01-2027
 ---
 
 # Look and Home Screen install
@@ -12,7 +12,7 @@ last_updated: 31-12-2026
 
 - `APP_NAME` in `src/shared/app.ts` is the label under the icon and the only place to change it.
 - `assets/icon.svg` is the one source for all icons. After a change run `npm run icons`. iPhones use `public/apple-icon.png`, others read `src/app/manifest.ts`.
-- iPhone has no install button for web apps, so `/install` shows the four taps. The installed app keeps its data and sign-in apart from Safari, so the owner signs in there once more.
+- iPhone has no install button for web apps, so `/install` shows the four taps. The installed app keeps its data and sign-in apart from Safari, so everybody signs in there once more.
 
 ## Look
 

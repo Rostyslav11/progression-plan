@@ -1,4 +1,6 @@
 export * as status from '@/app/api/auth/status/route';
+export * as googleStart from '@/app/api/auth/google/start/route';
+export * as googleCallback from '@/app/api/auth/google/callback/route';
 export * as registerOptions from '@/app/api/auth/register/options/route';
 export * as registerVerify from '@/app/api/auth/register/verify/route';
 export * as loginOptions from '@/app/api/auth/login/options/route';

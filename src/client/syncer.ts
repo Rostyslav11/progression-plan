@@ -54,7 +54,7 @@ export class Syncer {
       do {
         this.again = false;
         const changes = this.store.waiting();
-        const response = await this.send({ cursor: this.store.cursor, changes });
+        const response = await this.send({ person: this.store.person, cursor: this.store.cursor, changes });
         await this.store.applySync(changes, response);
         more = response.more || this.store.waiting().length > 0;
       } while (more || this.again);

@@ -1,4 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
+import { GOOGLE_URL } from './e2e/google';
+import { GOOGLE } from './src/test/google';
 
 const PORT = 3100;
 
@@ -21,6 +23,12 @@ export default defineConfig({
   webServer: {
     command: `node scripts/migrate.mjs && npx next start --port ${PORT}`,
     url: `http://localhost:${PORT}`,
-    env: { APP_ORIGIN: `http://localhost:${PORT}`, SETUP_CODE: 'only-for-these-tests' },
+    env: {
+      APP_ORIGIN: `http://localhost:${PORT}`,
+      GOOGLE_STAND_IN: GOOGLE_URL,
+      GOOGLE_CLIENT_ID: GOOGLE.clientId,
+      GOOGLE_CLIENT_SECRET: GOOGLE.clientSecret,
+      OWNER_EMAIL: 'owner@example.com',
+    },
   },
 });

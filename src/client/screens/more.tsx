@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { api, ApiError } from '../api';
-import { signIn } from '../passkeys';
+import { forgetLink } from '../report-link';
 import { useServices, useSummary, useSyncState } from '../services';
 import type { StoreSummary } from '../store';
 import type { SyncState } from '../syncer';
 import { readTheme, setTheme, THEMES, type Theme } from '../theme';
+import { Account } from '../ui/account';
 import { Choice } from '../ui/choice';
 import type { AppPath } from '@/shared/paths';
 import { BandIcon, ChevronIcon, CloudIcon, DumbbellIcon, FileIcon, ListIcon, MoonIcon, PhoneIcon, SparkIcon, TodayIcon } from '../ui/icons';
@@ -42,16 +43,6 @@ export function MoreScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
-  async function signInAgain() {
-    try {
-      await signIn();
-      setProblem(null);
-      await syncer.sync();
-    } catch (error) {
-      setProblem(error instanceof ApiError ? error.message : 'Something went wrong. Try again.');
-    }
-  }
-
   async function signOut(anyway: boolean) {
     setProblem(null);
     if (!anyway) await syncer.sync();
@@ -63,6 +54,7 @@ export function MoreScreen() {
     try {
       await api.logout();
       await store.clear();
+      forgetLink();
       window.location.replace('/');
     } catch (error) {
       setProblem(error instanceof ApiError ? error.message : 'Something went wrong. Try again.');
@@ -73,6 +65,7 @@ export function MoreScreen() {
     <main className="screen">
       <h1>More</h1>
       <section className="list">
+        <Account />
         <div className="row">
           <CloudIcon />
           <span role="status">
@@ -85,11 +78,7 @@ export function MoreScreen() {
               </small>
             )}
           </span>
-          {state.problem === 'signed_out' ? (
-            <button type="button" className="chip" onClick={() => void signInAgain()}>
-              Sign in
-            </button>
-          ) : (
+          {state.problem !== 'signed_out' && (
             <button type="button" className="chip" disabled={state.busy} onClick={() => void syncer.sync()}>
               Sync now
             </button>

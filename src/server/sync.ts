@@ -44,7 +44,7 @@ export function sortChanges(changes: Change[], now: number): { accepted: Change[
  * same request twice changes nothing the second time, so a phone that lost the answer
  * can simply ask again.
  */
-export async function sync(db: Db, person: string, request: SyncRequest, now = Date.now()): Promise<SyncResponse> {
+export async function sync(db: Db, person: string, request: Omit<SyncRequest, 'person'>, now = Date.now()): Promise<SyncResponse> {
   const { accepted, rejected } = sortChanges(request.changes, now);
   const rows = await db.transaction(async (tx) => {
     if (accepted.length > 0) {

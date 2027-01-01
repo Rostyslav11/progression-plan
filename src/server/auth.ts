@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -11,6 +11,7 @@ import { APP_NAME } from '@/shared/app';
 import type { Config } from './config';
 import type { Db } from './db';
 import { cookie, HttpError, readCookie } from './http';
+import { hash, newToken } from './tokens';
 
 export type Context = { db: Db; config: Config };
 
@@ -22,8 +23,6 @@ const SETUP_WINDOW_MINUTES = 15;
 /** One person owns the app, so every passkey carries the same user. */
 const OWNER_ID = new TextEncoder().encode('owner');
 
-const newToken = () => randomBytes(32).toString('base64url');
-const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 const isSecure = (origin: string) => origin.startsWith('https://');
 const rpId = (origin: string) => new URL(origin).hostname;
 

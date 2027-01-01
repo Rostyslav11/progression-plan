@@ -1,3 +1,12 @@
+/** False where the browser does not allow it. */
+export const copyText = (text: string): Promise<boolean> =>
+  Promise.resolve()
+    .then(() => navigator.clipboard.writeText(text))
+    .then(
+      () => true,
+      () => false,
+    );
+
 /**
  * Hands a file to the person. The iPhone's share sheet has "Save to Files", which works in
  * an installed app where a plain download link does not. False when they closed the sheet.

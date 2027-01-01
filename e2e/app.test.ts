@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, request, test, type BrowserContext, type Page } from '@playwright/test';
 import { sampleItems } from '../src/test/sample';
 import { localDay } from '../src/shared/dates';
 import { toFile } from '../src/shared/transfer';
@@ -154,6 +154,30 @@ test('sign in, log offline, open offline, sync, and start fresh after signing ou
     await context.setOffline(false);
     await page.getByRole('button', { name: 'Sync now' }).click();
     await expect(synced(page)).toBeVisible();
+  });
+
+  await test.step('a report can be read by anyone with its link, until it is cancelled', async () => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await page.getByRole('link', { name: /^Report for Claude/ }).click();
+    await button('Create link').click();
+    await expect(page.getByText('12 weeks, 3 opens left')).toBeVisible();
+    const address = await page.locator('.address').innerText();
+
+    // Someone else: no cookies, no scripts.
+    const claude = await request.newContext();
+    expect((await claude.head(address)).status()).toBe(200);
+    const report = await claude.get(address);
+    expect(report.headers()['content-type']).toBe('text/plain; charset=utf-8');
+    expect(await report.text()).toMatch(/^# Training report[^]*- Bench press: [^]*End of report\n$/);
+
+    await page.reload();
+    await expect(page.getByText('12 weeks, 2 opens left')).toBeVisible();
+    await button('Cancel this link now').click();
+    await expect(page.getByRole('heading', { name: 'This link is dead' })).toBeVisible();
+    expect((await claude.get(address)).status()).toBe(404);
+    await claude.dispose();
+    await button('Back').click();
+    await expect(page.getByRole('heading', { name: 'More' })).toBeVisible();
   });
 
   await test.step('signing out empties the phone, signing in brings it all back', async () => {

@@ -34,7 +34,7 @@ describe('applyMigrations', () => {
   it('builds the real tables', async () => {
     await applyMigrations(pg, MIGRATIONS_DIR);
     const { rows } = await pg.query(`select table_name from information_schema.tables where table_schema = 'public' order by 1`);
-    expect(rows.map((row) => row.table_name)).toEqual(['challenges', 'passkeys', 'records', 'schema_migrations', 'sessions', 'setup_attempts']);
+    expect(rows.map((row) => row.table_name)).toEqual(['challenges', 'passkeys', 'records', 'reports', 'schema_migrations', 'sessions', 'setup_attempts']);
   });
 });
 

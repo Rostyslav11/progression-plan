@@ -17,6 +17,7 @@ export const APP_PATHS = [
   '/weight',
   '/more',
   '/data',
+  '/report',
   '/install',
 ] as const;
 

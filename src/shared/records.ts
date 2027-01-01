@@ -18,6 +18,7 @@ const yes = z.literal(true);
 const level = z.enum(Object.keys(LEVELS) as [Level, ...Level[]]);
 const count = z.number().int().min(0).max(20);
 const amount = z.number().min(0).max(600);
+export const MAX_ABOUT = 4000;
 /** One value, or one for each week of the plan. The last one also covers later weeks. */
 const weekly = <T extends z.ZodType>(value: T) => z.array(value).min(1).max(52);
 
@@ -98,6 +99,8 @@ export const RECORD_SCHEMAS = {
   bodyweight: z.object({ day, kg: bodyKg }),
   /** One record, id 'app'. */
   settings: z.object({ goalKg: bodyKg.nullable() }),
+  /** One record, id 'app': goals and rules in the person's own words, for whoever reads a report. */
+  about: z.object({ text: z.string().max(MAX_ABOUT) }),
   exercise: z.object({
     id: slug,
     name,

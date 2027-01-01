@@ -5,3 +5,6 @@ export * as loginOptions from '@/app/api/auth/login/options/route';
 export * as loginVerify from '@/app/api/auth/login/verify/route';
 export * as logout from '@/app/api/auth/logout/route';
 export * as sync from '@/app/api/sync/route';
+export * as report from '@/app/api/report/route';
+export * as cancelReport from '@/app/api/report/cancel/route';
+export * as reportPage from '@/app/r/[token]/route';

@@ -26,7 +26,7 @@ The app has to open in a gym with no signal. So every screen is **the same stati
 - On install it stores `/` and every script, style and font the page names. Fonts are found inside the stylesheets.
 - Opening any screen answers from that copy, then looks for a newer page in the background. The new version replaces the old one only after all its files have arrived.
 - When a new version is ready, open pages get an `update-ready` message and show "New version ready". Nothing reloads by itself, because that could lose a half-typed set.
-- `/api/` and `/r/` (shared reports) are never touched or stored.
+- `/api/` and `/r/` ([shared reports](../training/report-for-claude.md)) are never touched or stored.
 - All code must be reachable from the page's own scripts. A lazy `import()` would not be stored for offline use.
 
 It is registered only in production builds.

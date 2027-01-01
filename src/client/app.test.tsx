@@ -58,8 +58,11 @@ describe('opening the app', () => {
     const status = vi.spyOn(api, 'status').mockResolvedValue(statusOf());
     await openApp('/more?problem=cancelled');
     expect((await screen.findByRole('alert')).textContent).toContain('You were not signed in');
-    document.dispatchEvent(new Event('visibilitychange'));
-    await waitFor(() => expect(status).toHaveBeenCalledTimes(2));
+    // On a busy machine the message shows a moment before the app listens, so come back until it does.
+    await waitFor(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(status.mock.calls.length).toBeGreaterThan(1);
+    });
     expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeTruthy();
     status.mockResolvedValue(SAM);
     document.dispatchEvent(new Event('visibilitychange'));

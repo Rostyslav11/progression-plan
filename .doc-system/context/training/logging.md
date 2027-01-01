@@ -3,7 +3,7 @@ name: logging
 description: Logging a workout — session record, Today and LogScreen, set forms (RepBar, SkillPanel, TwoCounters), rest and hold timer, swap, skip, reorder, remove and undo, done screen, pain, old unsure lines
 tags: [training, logging, fullstack]
 scope: fullstack
-last_updated: 31-12-2026
+last_updated: 01-01-2027
 ---
 
 # Logging a workout
@@ -35,7 +35,14 @@ Edits are small pure functions in `workout.ts` (`addSet`, `skipEntry`, `doLater`
 
 ## Leaving the plan
 
-`/swap` offers exercises for the same muscles, for today or from now on. "From now on" also changes the `plan` record and notes the change with its date. Skipping keeps the entry, marked as skipped.
+`/swap` offers exercises for the same muscles, for today or from now on. "From now on" also changes the `plan` record and notes the change with its date. 
+
+## Skipping
+
+- On Today every exercise without a set has a skip button beside it, which then brings it back. In the log screen "Skip today" stands beside "Save set 1" until the first set is saved, and on `/swap`. The entry stays, marked `skipped`. Opening it again offers "Bring it back".
+- "Skip day" under the title marks every entry (`skipAll`), on past and coming days too. The session has no flag of its own: it is skipped when every entry is and no set was done (`isSkipped`). "Bring it back" undoes it for all exercises.
+- The week, Past workouts and the report show such a day as skipped. It counts for nothing else.
+- Once a set is logged, "Finish workout" ends the day early instead.
 
 ## Changing the list
 

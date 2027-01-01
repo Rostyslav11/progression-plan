@@ -22,3 +22,19 @@ it('is empty at first', async () => {
   expect(screen.getByText('Your workouts will show up here')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'To check' })).toBeNull();
 });
+
+it('says which workouts were a deload', async () => {
+  const day = addDays(localDay(), -1);
+  await renderScreen(<WorkoutsScreen />, async (store) => {
+    await store.save('session', day, { id: day, day, title: 'Legs', entries: [{ id: 'a', exercise: 'leg-press', sets: [{ kg: 50, reps: 8 }], light: true }] });
+  });
+  expect(screen.getByRole('link', { name: /Legs.*1 exercises\. Deload/ })).toBeTruthy();
+});
+
+it('lists a skipped day as skipped, but not one that is still to come', async () => {
+  const skip = (day: string) => ({ id: day, day, title: 'Legs', entries: [{ id: 'a', exercise: 'leg-press', sets: [], skipped: true as const }] });
+  await renderScreen(<WorkoutsScreen />, async (store) => {
+    for (const ahead of [-1, 1]) await store.save('session', addDays(localDay(), ahead), skip(addDays(localDay(), ahead)));
+  });
+  expect(screen.getAllByRole('link', { name: /Legs.*Skipped/ })).toHaveLength(1);
+});

@@ -13,7 +13,7 @@ import { ScreenLink } from '../ui/link';
 
 const LINKS: { to: AppPath; title: string; detail: string; Icon: typeof ListIcon }[] = [
   { to: '/plan', title: 'Your plan', detail: 'Days, exercises, sets and reps', Icon: TodayIcon },
-  { to: '/light', title: 'Light weeks', detail: 'Half the sets for a while', Icon: MoonIcon },
+  { to: '/light', title: 'Deload', detail: 'Fewer sets for a day or a week', Icon: MoonIcon },
   { to: '/report', title: 'Report for Claude', detail: 'A link with your training, to ask for advice', Icon: SparkIcon },
   { to: '/workouts', title: 'Past workouts', detail: 'Look back and correct', Icon: ListIcon },
   { to: '/machines', title: 'Your machines', detail: 'What your gym has, with your settings', Icon: DumbbellIcon },

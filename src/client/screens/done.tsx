@@ -3,7 +3,7 @@ import { routeTo } from '@/shared/paths';
 import type { Pain } from '@/shared/records';
 import { nextSteps, summarize, type Result, type Verdict } from '@/shared/summary';
 import { setText, shapeText } from '@/shared/words';
-import { nextEntry } from '@/shared/workout';
+import { isDeload, nextEntry } from '@/shared/workout';
 import { navigate } from '../router';
 import { useDay, useTraining, useWorkout } from '../training';
 import { DownIcon, EqualIcon, PlusIcon, UpIcon } from '../ui/icons';
@@ -59,7 +59,7 @@ export function DoneScreen() {
   return (
     <main className="screen tall">
       <ScreenHead title={session.finished ? 'How it went' : 'Workout summary'} fallback={home} />
-      <p className="soft">{formatLong(day)}</p>
+      <p className="soft">{formatLong(day)}{isDeload(session) && ', deload'}</p>
       {results.length === 0 && <p>No sets logged yet.</p>}
       {results.length > 0 && (
         <section aria-label="Results" className="over-under">

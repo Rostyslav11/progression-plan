@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays, formatLong, localDay } from '@/shared/dates';
+import type { Light } from '@/shared/records';
 import { here, renderScreen, renderTrained, stubMedia } from '@/test/render';
 import { BANDS, EXERCISES, lastWeek, oldDay, planFrom } from '@/test/sample';
 import { navigate } from '../router';
@@ -246,37 +247,140 @@ it('still lists an exercise that is no longer known', async () => {
 });
 
 describe('light days', () => {
-  const NO_PAIN = { elbows: 0, wrists: 0, shoulders: 0 };
-  /** The elbows hurt yesterday and the day before. */
-  const sore = async (store: Store) => {
-    for (const ago of [1, 2]) {
-      const day = addDays(today, -ago);
-      await store.save('session', day, { ...lastWeek(today), id: day, day, pain: { ...NO_PAIN, elbows: 1 } });
+  /** One full workout in each of the last weeks. */
+  const weeksOf = (count: number) => async (store: Store) => {
+    for (let ago = 1; ago <= count; ago += 1) {
+      const day = addDays(today, -7 * ago);
+      await store.save('session', day, { ...lastWeek(today), id: day, day });
     }
   };
 
-  it('are offered when the elbows keep hurting, and stay away after "Not now"', async () => {
-    const { store } = await renderTrained(<TodayScreen />, '/', sore);
-    const offer = screen.getByRole('region', { name: 'Time for a light week?' });
-    expect(offer.textContent).toContain('Elbows hurt in two workouts in a row');
-    expect(within(offer).getByRole('link', { name: 'Choose days' }).getAttribute('href')).toBe('/light?areas=skills');
-    await userEvent.click(within(offer).getByRole('button', { name: 'Not now' }));
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Time for a light week?' })).toBeNull());
-    expect(store.list('light')).toEqual([{ from: today, days: 7, areas: ['skills'], answer: 'later' }]);
+  it('are only suggested after a while, and the reminder can be closed', async () => {
+    const { store } = await renderTrained(<TodayScreen />, '/', weeksOf(6));
+    const reminder = screen.getByRole('region', { name: '6 weeks without a deload' });
+    expect(reminder.dataset['kind']).toBe('strong');
+    expect(screen.queryByText(/^Fewer sets/)).toBeNull();
+    await userEvent.click(within(reminder).getByRole('button', { name: 'Close the reminder' }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: /without a deload/ })).toBeNull());
+    expect(store.list('light')).toMatchObject([{ from: today, days: 7, answer: 'later' }]);
+  });
+
+  it('start gently, and say nothing before that', async () => {
+    const { store } = await renderTrained(<TodayScreen />, '/', weeksOf(4));
+    expect(screen.getByRole('region', { name: '4 weeks without a deload' }).textContent).toContain('soon');
+    await act(() => store.remove('session', addDays(today, -28)));
+    await waitFor(() => expect(screen.queryByRole('region', { name: /without a deload/ })).toBeNull());
   });
 
   it('ask for half the sets at the same weight, and say so', async () => {
     await renderTrained(<TodayScreen />, '/', (store) => store.save('light', 'light', { from: today, days: 1, areas: ['upper', 'legs'], answer: 'light' }));
-    expect(link(/Light for legs and upper body/).getAttribute('href')).toBe('/light');
+    expect(screen.getByText(/^Deload for legs and upper body/)).toBeTruthy();
     // Without it, the last workout would ask for 42.5 kg and two sets.
     expect(link(/Bench press/).textContent).toContain('40 kg1 × 5–8');
     expect(link(/Planche hold/).textContent).toContain('2 × 6 s tuck');
   });
 
-  it('look back without a way to change them', async () => {
-    const day = addDays(today, -1);
-    await renderTrained(<TodayScreen />, `/?day=${day}`, (store) => store.save('light', 'light', { from: day, days: 1, areas: ['skills', 'upper', 'legs'], answer: 'light' }));
-    expect(screen.getByText('Light day')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Light day/ })).toBeNull();
+  it('can be full again one by one, in a light week', async () => {
+    const week: Light = { from: today, days: 7, areas: ['legs', 'upper', 'skills'], answer: 'light' };
+    const { store } = await renderTrained(<TodayScreen />, '/', (inside) => inside.save('light', 'light', week));
+    await userEvent.click(screen.getByRole('button', { name: 'Deload day' }));
+    await waitFor(() => expect(link(/Bench press/).textContent).toContain('2 × 5–8'));
+    expect(store.list('light')).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Deload day' }));
+    await waitFor(() => expect(link(/Bench press/).textContent).toContain('1 × 5–8'));
+  });
+});
+
+describe('skipping', () => {
+  const button = (name: string) => screen.getByRole('button', { name });
+  const skipped = (store: Store, day = today) => store.get('session', day)?.entries.filter((entry) => entry.skipped).map((entry) => entry.exercise);
+
+  it('skips one exercise from the list, moves on, and brings it back', async () => {
+    const { store } = await renderTrained(<TodayScreen />);
+    await userEvent.click(button('Skip Planche hold'));
+    await waitFor(() => expect(link(/Planche hold/).textContent).toContain('Skipped'));
+    expect(skipped(store)).toEqual(['planche-hold']);
+    expect(link(/Planche hold/).className).toBe('entry');
+    expect(screen.queryByText('Day skipped')).toBeNull();
+    await userEvent.click(button('Bring back Planche hold'));
+    await waitFor(() => expect(link(/Planche hold/).className).toBe('next-up'));
+    expect(skipped(store)).toEqual([]);
+  });
+
+  it('skips the whole day, shows that in the week, and takes it back', async () => {
+    const { store } = await renderTrained(<TodayScreen />);
+    await userEvent.click(button('Skip day'));
+    expect(await screen.findByText('Day skipped')).toBeTruthy();
+    expect(skipped(store)).toHaveLength(4);
+    expect(link(/, today, skipped$/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Skip day' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Finish workout' })).toBeNull();
+    await userEvent.click(button('Bring it back'));
+    await waitFor(() => expect(screen.queryByText('Day skipped')).toBeNull());
+    expect(skipped(store)).toEqual([]);
+  });
+
+  it('works ahead for a coming day', async () => {
+    const day = addDays(today, 7);
+    const { store } = await renderTrained(<TodayScreen />, `/?day=${day}`);
+    await userEvent.click(button('Skip day'));
+    await waitFor(() => expect(skipped(store, day)).toHaveLength(4));
+  });
+
+  it('does not offer to skip the day once a set was logged, nor what was done', async () => {
+    await renderTrained(<TodayScreen />, '/', (store) => {
+      const open = lastWeek(today);
+      delete open.finished;
+      const entries = open.entries.map((entry, index) => (index === 0 ? entry : { ...entry, sets: [] }));
+      return store.save('session', today, { ...open, id: today, day: today, entries });
+    });
+    expect(screen.queryByRole('button', { name: 'Skip day' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Skip Planche hold' })).toBeNull();
+    expect(button('Skip Bench press')).toBeTruthy();
+  });
+
+  it('says so when the phone cannot store it', async () => {
+    const { store } = await renderTrained(<TodayScreen />);
+    vi.spyOn(store, 'update').mockRejectedValue(new Error('full'));
+    await userEvent.click(button('Skip day'));
+    expect((await screen.findByRole('alert')).textContent).toContain('could not store it');
+  });
+});
+
+describe('a deload day', () => {
+  const button = (name: string) => screen.getByRole('button', { name });
+  const marked = (store: Store, day: string) => store.get('session', day)?.entries.map((entry) => Boolean(entry.light));
+
+  it('is one tap, asks for less, shows in the week, and can be undone', async () => {
+    const { store } = await renderTrained(<TodayScreen />);
+    await userEvent.click(button('Deload day'));
+    expect(await screen.findByText('Fewer sets. Go lighter if you like')).toBeTruthy();
+    expect(link(/Bench press/).textContent).toContain('40 kg1 × 5–8');
+    expect(link(/, today, deload$/)).toBeTruthy();
+    expect(button('Deload day').getAttribute('aria-pressed')).toBe('true');
+    await userEvent.click(button('Deload day'));
+    await waitFor(() => expect(link(/Bench press/).textContent).toContain('42.5 kg2 × 5–8'));
+    expect(store.list('light')).toEqual([]);
+  });
+
+  it('can be said afterwards, and keeps what was logged', async () => {
+    const { id } = lastWeek(today);
+    const { store } = await renderTrained(<TodayScreen />, `/?day=${id}`);
+    const sets = () => store.get('session', id)?.entries.map((entry) => [entry.sets, entry.goal]);
+    const before = sets();
+    await userEvent.click(button('Deload day'));
+    await waitFor(() => expect(marked(store, id)).toEqual([true, true, true, true]));
+    expect(screen.getByText(/does not count as a drop/)).toBeTruthy();
+    expect(link(/, done, deload$/)).toBeTruthy();
+    await userEvent.click(button('Deload day'));
+    await waitFor(() => expect(marked(store, id)).toEqual([false, false, false, false]));
+    expect(sets()).toEqual(before);
+  });
+
+  it('says so when the phone cannot store it', async () => {
+    const { store } = await renderTrained(<TodayScreen />);
+    vi.spyOn(store, 'save').mockRejectedValue(new Error('full'));
+    await userEvent.click(button('Deload day'));
+    expect((await screen.findByRole('alert')).textContent).toContain('could not store it');
   });
 });

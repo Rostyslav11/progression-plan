@@ -824,6 +824,52 @@ small.warn {
   opacity: 1;
 }
 
+.marks i[data-mark='skipped'] {
+  height: 2px;
+  margin-top: 2px;
+}
+
+.skipped-note {
+  color: var(--soft);
+}
+
+.skipped-note .chip {
+  margin-left: auto;
+}
+
+/* Beside the link of its exercise, so that a tap means one or the other. */
+.entries-list li:has(> .entry + .skip) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+}
+
+/* The line runs under the button too. */
+.entries-list li:not(:has(> .next-up)) + li:has(> .entry + .skip) {
+  border-top: 1px solid var(--line);
+}
+
+.entries-list li:has(> .entry + .skip) .entry {
+  border-top: 0;
+}
+
+.entries-list .skip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-right: -10px;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.next-up + .skip {
+  width: 100%;
+}
+
 .marks i[data-mark='planche'] {
   background: var(--planche);
 }
@@ -1477,6 +1523,17 @@ button.row {
   gap: 10px;
 }
 
+/* Three in a row: the two small ones take what their words need. */
+.log-buttons:has(> :nth-child(3)) {
+  grid-auto-columns: auto;
+  grid-template-columns: auto auto minmax(0, 1fr);
+}
+
+.log-buttons:has(> :nth-child(3)) .button {
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
 .raw {
   font-size: 19px;
   line-height: 1.35;
@@ -1715,36 +1772,62 @@ button.row {
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Light days */
+/* Skipping and light days */
+
+.day-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.day-actions .chip {
+  flex: 1 1 auto;
+}
+
+/* An outline in place of a full mark: a part of the work. */
+.week [data-deload='true'] .marks i:not([data-mark='rest']) {
+  border: 1px solid var(--ink);
+  background: none;
+}
 
 .light-note {
-  min-height: 52px;
-  margin-bottom: 6px;
-  padding: 8px 14px;
-  border-radius: 14px;
-  background: var(--card);
+  margin: -8px 0 4px;
+  color: var(--soft);
+  font-size: 15px;
 }
 
-.light-offer {
+.light-note b {
+  color: var(--ink);
+}
+
+.reminder {
   display: grid;
-  gap: 8px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 6px 12px 14px;
 }
 
-.light-offer p b::after {
-  content: ':';
-}
-
-.light-offer > div {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 10px;
-  margin-top: 6px;
-}
-
-.light-offer .button {
-  min-height: 52px;
-  padding: 0 8px;
+.reminder h2 {
   font-size: 17px;
+}
+
+.reminder p {
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.reminder .icon-button {
+  margin: -6px 0;
+}
+
+.reminder[data-kind='strong'] {
+  box-shadow: inset 0 0 0 2px var(--warn);
+}
+
+.reminder[data-kind='strong'] > svg,
+.reminder[data-kind='strong'] h2 {
+  color: var(--warn);
 }
 
 .light-list > li + li {

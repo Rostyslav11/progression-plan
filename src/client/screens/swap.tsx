@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { refit } from '@/shared/light';
 import { routeTo } from '@/shared/paths';
 import type { Exercise, Session } from '@/shared/records';
 import { goalText } from '@/shared/words';
@@ -58,7 +59,11 @@ export function SwapScreen() {
   }
 
   async function confirm(exercise: Exercise) {
-    if (adding || !entry) return apply((latest) => addExercise(latest, exercise, history), exercise);
+    if (adding || !entry) {
+      // On a deload day an added exercise is easy too.
+      const known = { ...training, exercises: new Map([...training.exercises, [exercise.id, exercise]]) };
+      return apply((latest) => refit(addExercise(latest, exercise, history), known), exercise);
+    }
     if (scope === 'always' && canChangePlan) {
       await store.update('plan', 'app', (latest) => swapInPlan(latest ?? plan!, weekday, current, exercise, today));
     }

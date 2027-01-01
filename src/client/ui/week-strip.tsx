@@ -1,7 +1,9 @@
+import { AREA_ORDER } from '@/shared/areas';
 import { formatLong, type Day } from '@/shared/dates';
+import { lightOn } from '@/shared/light';
 import { routeTo } from '@/shared/paths';
 import type { Exercise } from '@/shared/records';
-import { hasSets, planDayOn, planWeek, sessionOn, weekAround } from '@/shared/workout';
+import { hasSets, isDeload, isSkipped, planDayOn, planWeek, sessionOn, weekAround } from '@/shared/workout';
 import type { Training } from '../training';
 import { ScreenLink } from './link';
 
@@ -28,20 +30,24 @@ export function WeekStrip({ day, today, training }: { day: Day; today: Day; trai
         const planned = plan && planWeek(plan, item) ? planDayOn(plan, item)?.items : undefined;
         const marks = marksOf((session?.entries ?? planned ?? []).map((entry) => entry.exercise), exercises);
         const done = session !== null && hasSets(session);
-        const state = done ? ', done' : marks.length === 0 ? ', rest' : '';
+        const skipped = session !== null && isSkipped(session);
+        const deload = !skipped && (session ? isDeload(session) : marks.length > 0 && lightOn(plan, training.answers, item).length === AREA_ORDER.length);
+        const state = done ? ', done' : skipped ? ', skipped' : marks.length === 0 ? ', rest' : '';
         return (
           <ScreenLink
             key={item}
             to={item === today ? '/' : routeTo('/', { day: item })}
             replace
-            aria-label={`${formatLong(item)}${item === today ? ', today' : ''}${state}`}
+            aria-label={`${formatLong(item)}${item === today ? ', today' : ''}${state}${deload ? ', deload' : ''}`}
             aria-current={item === day ? 'date' : undefined}
             data-done={done}
+            data-skipped={skipped}
+            data-deload={deload}
           >
             <span>{formatLong(item).charAt(0)}</span>
             <b>{Number(item.slice(8))}</b>
             <span className="marks">
-              {marks.length > 0 ? marks.map((mark) => <i key={mark} data-mark={mark} />) : <i data-mark="rest" />}
+              {skipped ? <i data-mark="skipped" /> : marks.length > 0 ? marks.map((mark) => <i key={mark} data-mark={mark} />) : <i data-mark="rest" />}
             </span>
           </ScreenLink>
         );

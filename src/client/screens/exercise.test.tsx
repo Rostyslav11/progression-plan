@@ -32,7 +32,7 @@ describe('an exercise on a coming day', () => {
     expect(weeks.map((week) => week.textContent)).toEqual([
       expect.stringMatching(/^Week 1.*3 × 5 s$/),
       expect.stringMatching(/^Week 2.*3 × 6 s$/),
-      'Week 3, light2 × 5 s',
+      'Week 3, deload if you want2 × 5 s',
       'Week 43 × 7 s',
     ]);
     expect(weeks.filter((week) => week.getAttribute('aria-current') === 'step')).toHaveLength(1);

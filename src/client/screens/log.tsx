@@ -5,7 +5,7 @@ import type { Entry, Exercise, LoggedSet } from '@/shared/records';
 import { defaultGoal, draftSet, likeOf, stepOf, targetKg, type Setting } from '@/shared/target';
 import { formatNumber } from '@/shared/text';
 import { aimText, clock, goalText, setsText, setText, shapeText } from '@/shared/words';
-import { addSet, changeSet, closeEntry, entryState, nextEntry, removeEntry, removeSet, trustEntry } from '@/shared/workout';
+import { addSet, bringBack, changeSet, closeEntry, entryState, nextEntry, removeEntry, removeSet, skipEntry, trustEntry } from '@/shared/workout';
 import { useHoldTimer } from '../hold-timer';
 import { restAfter, skipRest, startRest, useRest } from '../rest';
 import { navigate, useQuery } from '../router';
@@ -74,6 +74,7 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
   const set = draft ?? draftSet(setting);
   const goal = entry.goal ?? defaultGoal(exercise);
   const done = hardSets(entry.sets).length;
+  const skipped = entryState(entry) === 'skipped' && editing === null;
   const finished = entryState(entry) === 'done' && !wantsMore && editing === null;
   const next = nextEntry(session, entry.id);
   const nextName = next && training.exercises.get(next.exercise)?.name;
@@ -116,6 +117,15 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
     void run(update((current) => addSet(current, entry.id, clean)));
   }
 
+  async function skip() {
+    try {
+      await update((current) => skipEntry(current, entry.id));
+      navigate(routeTo('/', { day: session.day }), { replace: true });
+    } catch {
+      setProblem(NO_SPACE);
+    }
+  }
+
   function goOn() {
     if (isDoubleTap()) return;
     navigate(next ? routeTo('/log', { day: session.day, entry: next.id }) : routeTo('/done', { day: session.day }), { replace: true });
@@ -137,7 +147,9 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
       <Facts setting={setting} set={set} goalLine={goalText(goal, exercise)} top={goal.to} />
 
       <div className="set-card">
-        {finished ? (
+        {skipped ? (
+          <b>Skipped</b>
+        ) : finished ? (
           <b>{verdictOf(settingOf(training, session, entry, exercise))}</b>
         ) : rest > 0 && editing === null && timer.state === 'idle' ? (
           <>
@@ -178,7 +190,7 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
         )}
       </div>
 
-      {!finished && (
+      {!finished && !skipped && (
         <div className="log-body">
           <SetForm setting={setting} set={set} change={change} setDraft={setDraft} goal={goal.to} timer={timer} />
           {exercise.measure === 'weight' && <LoadRows {...{ training, entry, exercise, set, change }} day={session.day} />}
@@ -221,7 +233,11 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
             {problem}
           </p>
         )}
-        {finished ? (
+        {skipped ? (
+          <button type="button" className="button" onClick={() => void run(update((current) => bringBack(current, entry.id)))}>
+            Bring it back
+          </button>
+        ) : finished ? (
           <>
             <button type="button" className="button" onClick={goOn}>
               {next ? `Next: ${nextName}` : 'Finish workout'}
@@ -232,6 +248,11 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
           </>
         ) : (
           <div className="log-buttons">
+            {entryState(entry) === 'open' && editing === null && timer.state === 'idle' && (
+              <button type="button" className="button quiet" aria-label={session.day === today ? 'Skip today' : 'Skip this exercise'} onClick={() => void skip()}>
+                {exercise.measure === 'hold' || session.day !== today ? 'Skip' : 'Skip today'}
+              </button>
+            )}
             {exercise.measure === 'hold' && (
               <button type="button" className="button quiet" onClick={timer.state === 'idle' ? timer.start : timer.stop}>
                 {timer.state === 'idle' ? 'Time it' : timer.state === 'ready' ? `Ready in ${timer.lead}` : 'Stop'}

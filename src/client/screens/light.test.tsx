@@ -33,21 +33,21 @@ describe('light weeks', () => {
     await tap('One day');
     // Three holds, one set of raises and one leg press.
     expect(screen.getByRole('status').textContent).toContain('4 sets in place of 5');
-    await tap('Make this day light');
+    await tap('Make this day a deload');
     await waitFor(() => expect(answers(store)).toEqual([{ from: today, days: 1, areas: ['legs', 'skills'], answer: 'light' }]));
-    expect(screen.getByText('These days are light already.')).toBeTruthy();
-    expect(button('Make this day light')).toHaveProperty('disabled', true);
+    expect(screen.getByText('These days are a deload already.')).toBeTruthy();
+    expect(button('Make this day a deload')).toHaveProperty('disabled', true);
   });
 
   it('can be taken back', async () => {
     const { store } = await renderTrained(<LightScreen />, '/light');
     await tap('Tomorrow');
-    await tap('Make these days light');
-    const list = await screen.findByRole('list', { name: 'Light days' });
+    await tap('Make these days a deload');
+    const list = await screen.findByRole('list', { name: 'Deload days' });
     expect(list.textContent).toContain('Everything');
     await userEvent.click(within(list).getByRole('button', { name: /^Take back/ }));
     await waitFor(() => expect(answers(store)).toEqual([]));
-    expect(screen.queryByRole('list', { name: 'Light days' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Deload days' })).toBeNull();
   });
 
   it('takes any day from today on, and any part', async () => {
@@ -59,9 +59,9 @@ describe('light weeks', () => {
     fireEvent.change(date, { target: { value: far } });
     for (const area of ['Legs', 'Upper body', 'Skills']) await tap(area);
     expect(screen.getByRole('status').textContent).toContain('Choose what to go easy on');
-    expect(button('Make these days light')).toHaveProperty('disabled', true);
+    expect(button('Make these days a deload')).toHaveProperty('disabled', true);
     await tap('Upper body');
-    await tap('Make these days light');
+    await tap('Make these days a deload');
     await waitFor(() => expect(answers(store)).toEqual([{ from: far, days: 7, areas: ['upper'], answer: 'light' }]));
   });
 
@@ -79,7 +79,7 @@ describe('light weeks', () => {
       }),
     );
     const entries = () => store.get('session', today)!.entries;
-    await tap('Make these days light');
+    await tap('Make these days a deload');
     await waitFor(() => expect(entries()[0]).toMatchObject({ goal: { sets: 1, from: 5, to: 8 }, light: true }));
     expect(entries()[1]!.light).toBeUndefined();
     await tap(/^Take back/);
@@ -87,19 +87,20 @@ describe('light weeks', () => {
     expect(entries()[0]!.light).toBeUndefined();
   });
 
-  it('can train the light week of the plan in full', async () => {
+  it('shows the light week of the plan as a suggestion to take', async () => {
     const { store } = await renderTrained(<LightScreen />, '/light', lightLast);
     expect(screen.getByText('Week 4 of your plan')).toBeTruthy();
-    await tap('Train in full');
-    await waitFor(() => expect(answers(store)).toMatchObject([{ answer: 'usual', days: 7, from: addDays(planFrom(today).start, 21) }]));
-    await tap('Keep it light');
+    await tap('Make it a deload');
+    await waitFor(() => expect(answers(store)).toMatchObject([{ answer: 'light', days: 7, from: addDays(planFrom(today).start, 21) }]));
+    expect(screen.queryByText('Week 4 of your plan')).toBeNull();
+    await tap(/^Take back/);
     await waitFor(() => expect(answers(store)).toEqual([]));
   });
 
   it('says so when the phone cannot store it', async () => {
     const { store } = await renderTrained(<LightScreen />, '/light');
     vi.spyOn(store, 'save').mockRejectedValue(new Error('full'));
-    await tap('Make these days light');
+    await tap('Make these days a deload');
     expect((await screen.findByRole('alert')).textContent).toContain('could not store it');
   });
 });

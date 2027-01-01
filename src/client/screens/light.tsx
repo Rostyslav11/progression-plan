@@ -37,8 +37,8 @@ export function LightScreen() {
 
   return (
     <main className="screen tall">
-      <ScreenHead title="Light weeks" fallback="/more" />
-      <p className="soft">The same weights with half the sets, so that you recover and keep your strength. Holds go one level easier.</p>
+      <ScreenHead title="Deload" fallback="/more" />
+      <p className="soft">Half the sets, so that you recover and keep your strength. Keep the weight or go a bit lighter: it does not count as a drop. Holds go one level easier.</p>
       <Chosen {...{ training, today, answer }} />
       <NewLight {...{ training, today, answer }} />
       {problem && (
@@ -52,15 +52,15 @@ export function LightScreen() {
 
 type Props = { training: Training; today: Day; answer: (light: Light, isBack?: boolean) => Promise<void> };
 
-/** What is light now or soon: by choice, and by the plan. */
+/** What is light now or soon, and what the plan suggests. */
 function Chosen({ training: { plan, answers }, today, answer }: Props) {
   const mine = answers.filter((item) => item.answer === 'light' && lastDayOf(item) >= today).sort((a, b) => a.from.localeCompare(b.from));
   const planned = plannedLightWeek(plan, today);
-  const usual: Light | null = planned && { from: planned.monday, days: WEEK, areas: [...AREA_ORDER], answer: 'usual' };
-  const isUsual = usual !== null && answers.some((item) => lightId(item) === lightId(usual));
-  if (mine.length === 0 && !usual) return null;
+  const suggested: Light | null = planned && { from: planned.monday, days: WEEK, areas: [...AREA_ORDER], answer: 'light' };
+  const isOpen = suggested !== null && !answers.some((item) => lightId(item) === lightId(suggested));
+  if (mine.length === 0 && !isOpen) return null;
   return (
-    <ul className="light-list" aria-label="Light days">
+    <ul className="light-list" aria-label="Deload days">
       {mine.map((item) => (
         <li key={lightId(item)} className="row">
           <span>
@@ -72,14 +72,14 @@ function Chosen({ training: { plan, answers }, today, answer }: Props) {
           </button>
         </li>
       ))}
-      {usual && planned && (
+      {isOpen && planned && (
         <li className="row">
           <span>
             <b>Week {planned.week} of your plan</b>
-            <small>{isUsual ? `${daysText(usual)}, trained in full` : `${daysText(usual)}, light by itself`}</small>
+            <small>{daysText(suggested)}, a suggestion</small>
           </span>
-          <button type="button" className="chip" onClick={() => void answer(usual, isUsual)}>
-            {isUsual ? 'Keep it light' : 'Train in full'}
+          <button type="button" className="chip" onClick={() => void answer(suggested)}>
+            Make it a deload
           </button>
         </li>
       )}
@@ -106,7 +106,7 @@ function NewLight({ training, today, answer }: Props) {
 
   return (
     <section className="new-light" aria-labelledby="new-light">
-      <h2 id="new-light">Plan light days</h2>
+      <h2 id="new-light">Plan a deload</h2>
       <div role="group" aria-label="What" className="choice">
         {AREA_ORDER.map((area) => (
           <button
@@ -127,7 +127,7 @@ function NewLight({ training, today, answer }: Props) {
       </label>
       <p className="light-effect" role="status">
         {isThere ? (
-          <b>These days are light already.</b>
+          <b>These days are a deload already.</b>
         ) : (
           <>
             <b>{daysText(light)}</b>
@@ -136,13 +136,13 @@ function NewLight({ training, today, answer }: Props) {
               : sets.full === 0
                 ? 'Nothing planned there on these days.'
                 : sets.light === sets.full
-                  ? 'The plan is light here already.'
+                  ? 'Already a deload here.'
                   : `${counted(Number(formatNumber(sets.light)), 'set')} in place of ${formatNumber(sets.full)}`}
           </>
         )}
       </p>
       <button type="button" className="button" disabled={areas.length === 0 || isThere} onClick={() => void answer(light)}>
-        Make {days === '1' ? 'this day' : 'these days'} light
+        Make {days === '1' ? 'this day' : 'these days'} a deload
       </button>
     </section>
   );

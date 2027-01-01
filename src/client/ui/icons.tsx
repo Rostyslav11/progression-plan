@@ -81,6 +81,11 @@ export const MinusIcon = (props: Props) => (
     <path d="M5 12h14" />
   </Icon>
 );
+export const CloseIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Icon>
+);
 export const CheckIcon = (props: Props) => (
   <Icon {...props}>
     <path d="M5 12.5l4.5 4.5L19 7.5" />
@@ -151,6 +156,12 @@ export const SearchIcon = (props: Props) => (
     <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.500 16.500L21 21" />
   </Icon>
 );
+export const UndoIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+  </Icon>
+);
+
 export const SkipIcon = (props: Props) => (
   <Icon {...props}>
     <path d="M6 5l9 7-9 7zM18 5v14" />

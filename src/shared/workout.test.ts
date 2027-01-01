@@ -5,6 +5,7 @@ import {
   addExercise,
   addSet,
   alternatives,
+  bringAllBack,
   bringBack,
   changeSet,
   closeEntry,
@@ -13,7 +14,9 @@ import {
   entryState,
   hasOwnOrder,
   hasSets,
+  isDeload,
   isInPlan,
+  isSkipped,
   moveEntry,
   newSession,
   nextEntry,
@@ -24,6 +27,7 @@ import {
   removeSet,
   sessionOn,
   setMachine,
+  skipAll,
   skipEntry,
   swapExercise,
   swapInPlan,
@@ -161,6 +165,25 @@ describe('leaving the plan', () => {
     expect(entryState(find(skipped, 'press'))).toBe('skipped');
     expect(entryState(find(bringBack(skipped, 'press'), 'press'))).toBe('open');
     expect(entryState(find(addSet(skipped, 'press', { reps: 1 }), 'press'))).toBe('started');
+  });
+
+  it('is a deload when all that was done was light', () => {
+    const [first, ...rest] = start().entries;
+    const light = { ...first!, light: true as const };
+    expect(isDeload(start())).toBe(false);
+    expect(isDeload({ ...start(), entries: [light, ...rest] })).toBe(false);
+    expect(isDeload({ ...start(), entries: [{ ...light, sets: [{ reps: 1 }] }, ...rest] })).toBe(true);
+    expect(isDeload({ ...start(), entries: [] })).toBe(false);
+  });
+
+  it('skips a whole day, which one set or no exercise at all is not', () => {
+    const all = skipAll(start());
+    expect(isSkipped(all)).toBe(true);
+    expect(nextEntry(all)).toBeNull();
+    expect(isSkipped(skipEntry(start(), 'press'))).toBe(false);
+    expect(isSkipped(addSet(all, 'press', { reps: 1 }))).toBe(false);
+    expect(isSkipped({ ...all, entries: [] })).toBe(false);
+    expect(bringAllBack(all)).toEqual(start());
   });
 
   it('moves an exercise to the end, or takes it off', () => {

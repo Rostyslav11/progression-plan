@@ -65,6 +65,19 @@ describe('the report', () => {
     expect(reportText(dataWith({ sessions: [oldDay] }), { ...ALL, weeks: 4 })).toContain('None in this period.');
   });
 
+  it('says which workouts were a deload', () => {
+    const easy = { ...lastWeek(TODAY), entries: lastWeek(TODAY).entries.map((entry) => ({ ...entry, light: true as const })) };
+    expect(reportText(dataWith({ sessions: [easy] }), ALL)).toMatch(/### .*Whole body, deload/);
+  });
+
+  it('tells a skipped day from a workout', () => {
+    const skipped: Session = { id: 's', day: TODAY, title: 'Legs', entries: [{ id: 'b', exercise: 'leg-press', sets: [], skipped: true }] };
+    const text = reportText(dataWith({ sessions: [lastWeek(TODAY), skipped] }), ALL);
+    expect(text).toContain(': 1 and 1 skipped, the newest first');
+    expect(text).toContain('Legs, skipped\n\n###');
+    expect(text).not.toContain('- Leg press: skipped');
+  });
+
   it('says what was planned, skipped, light, sore and noted', () => {
     const session: Session = {
       ...lastWeek(TODAY),
@@ -80,7 +93,7 @@ describe('the report', () => {
     };
     const full = reportText(dataWith({ sessions: [session] }), ALL);
     expect(full).toContain('pain: elbows 1, shoulders 2');
-    expect(full).toContain('- Bench press: warm-up 20 kg × 10; 40 kg × 7.6 (grip) [goal 2 × 5–8, light]. Slow / steady');
+    expect(full).toContain('- Bench press: warm-up 20 kg × 10; 40 kg × 7.6 (grip) [goal 2 × 5–8, deload]. Slow / steady');
     expect(full).toContain('- Leg press: skipped');
     expect(full).toContain('- Pull-ups: not done');
     expect(full).toContain('- Planche hold: 4 tries');
@@ -88,7 +101,7 @@ describe('the report', () => {
     expect(full).toContain('Note: Slept badly');
 
     const plain = reportText(dataWith({ sessions: [session] }), { ...ALL, notes: false });
-    expect(plain).toContain('- Bench press: warm-up 20 kg × 10; 40 kg × 7.6 [goal 2 × 5–8, light]\n');
+    expect(plain).toContain('- Bench press: warm-up 20 kg × 10; 40 kg × 7.6 [goal 2 × 5–8, deload]\n');
     expect(plain).not.toMatch(/pain|Pain|Slept|Slow|grip|tries/);
   });
 
@@ -117,12 +130,12 @@ describe('the parts before the workouts', () => {
       changes: [{ day: '2020-01-01', text: 'Long ago' }, { day: TODAY, text: 'Bench press in place of Dips' }],
     };
     const text = part(reportText(dataWith({ plan: changed, answers: [{ from: TODAY, days: 7, areas: ['legs'], answer: 'light' }] }), { ...ALL, weeks: 4 }), 'The plan');
-    expect(text).toContain('now week 1 of 4. Light weeks, with fewer sets: 4.');
+    expect(text).toContain('now week 1 of 4. The plan suggests a deload in week 4, and it is only one when chosen.');
     expect(text).toContain('Monday, Push:\n- Planche hold: 3 × 5 s (week 1 to 4: 3 × 5 s, 3 × 6 s, 3 × 7 s, 1 × 4 s), at tuck, a band after 2 sets and 1 level harder with it. Flat back');
     // The light week is named once, not again for each exercise.
     expect(text).toContain('- Bench press: 2 × 5–8\n');
     expect(text).toContain('Tuesday, Rest.');
-    expect(text).toContain('Light days chosen: 2026-06-10 to 2026-06-16 (legs).');
+    expect(text).toContain('Deload days chosen: 2026-06-10 to 2026-06-16 (legs).');
     expect(text).toContain('Changes to the plan: 2026-06-10 Bench press in place of Dips.');
     expect(text).not.toContain('Long ago');
     expect(reportText(dataWith({ plan: null }), ALL)).not.toContain('## The plan');

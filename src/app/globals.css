@@ -896,7 +896,8 @@ small.warn {
 /* Beside the link of its exercise, so that a tap means one or the other. */
 .entries-list li:has(> .entry + .skip) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
+  /* With the margin of the button, 44px to tap. */
+  grid-template-columns: minmax(0, 1fr) 34px;
 }
 
 /* The line runs under the button too. */
@@ -922,8 +923,13 @@ small.warn {
   font-weight: 650;
 }
 
-.next-up + .skip {
-  width: 100%;
+.entries-list .next-up + .skip {
+  display: flex;
+  margin: 8px auto;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
 }
 
 .marks i[data-mark='planche'] {

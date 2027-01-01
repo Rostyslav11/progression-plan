@@ -430,6 +430,12 @@ h1:focus {
   border-top: 1px solid var(--line);
 }
 
+/* An address breaks before it pushes the button off the card. */
+.group .row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Rows that belong together, on one card. */
 .group {
   padding: 0 16px;
@@ -1330,9 +1336,9 @@ button.row {
 
 /* The whole gap between the two buttons takes a tap, not only the digits. */
 .load-number .fit input {
-  min-width: max(100%, 56px);
+  min-width: calc(100% + 24px);
   min-height: 44px;
-  justify-self: center;
+  margin-inline: -12px;
 }
 
 .load-number .fit {

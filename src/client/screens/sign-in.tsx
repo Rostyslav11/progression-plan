@@ -61,7 +61,7 @@ export function SignInScreen({ status, onSignedIn, onRetry }: Props) {
       {content}
       {!installed && (
         <ScreenLink to="/install" className="text-button push-down">
-          On an iPhone? Put it on your Home Screen first
+          Put it on your Home Screen first
         </ScreenLink>
       )}
     </main>

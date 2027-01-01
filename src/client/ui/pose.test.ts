@@ -66,6 +66,15 @@ describe('the movements', () => {
     expect(at(0.5).left[2]).toBeCloseTo(-at(0.5).right[2]);
   });
 
+  it('draws the archer pull with one arm, back past the chest, while the other stays along the cable', () => {
+    const arms = (at: number) => startsOf(drawMove(MOVES['archer-pull'], at).arms);
+    const handle = (at: number) => startsOf(drawMove(MOVES['archer-pull'], at).weights);
+    expect(handle(0)).toHaveLength(1);
+    expect(handle(1)[0]![0] - handle(0)[0]![0]).toBeGreaterThan(45);
+    // The forearm of the free arm, drawn last, only moves as far as the body leans.
+    expect(Math.abs(arms(1).at(-1)![0] - arms(0).at(-1)![0])).toBeLessThan(15);
+  });
+
   it('draws a leg that cannot reach its place stretched out', () => {
     const picture = drawMove({ ...MOVES['split-squat'], other: { foot: [-400, 0] } }, 0);
     expect(picture.far).not.toContain('NaN');

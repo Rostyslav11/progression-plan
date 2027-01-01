@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { missingSettings, readConfig } from './config';
 
-const CODE = 'a-long-setup-code-1';
+const GOOGLE = { GOOGLE_CLIENT_ID: 'an-id', GOOGLE_CLIENT_SECRET: 'a-secret', OWNER_EMAIL: ' owner@example.com ' };
 
 describe('readConfig', () => {
   it('trusts only the main address in production', () => {
@@ -29,18 +29,35 @@ describe('readConfig', () => {
     expect(readConfig({ VERCEL_ENV: 'production' }).origins).toEqual([]);
   });
 
-  it('treats a short setup code as no code', () => {
-    expect(readConfig({ SETUP_CODE: 'short' }).setupCode).toBeNull();
-    expect(readConfig({ SETUP_CODE: ` ${CODE} ` }).setupCode).toBe(CODE);
+  it('signs in with Google once all of it is set', () => {
+    const config = readConfig({ ...GOOGLE, VERCEL_ENV: 'production' });
+    expect(config.google).toMatchObject({ clientId: 'an-id', clientSecret: 'a-secret', tokenUrl: 'https://oauth2.googleapis.com/token' });
+    expect(config.ownerEmail).toBe('owner@example.com');
+    for (const name of Object.keys(GOOGLE)) expect(readConfig({ ...GOOGLE, [name]: ' ' }).google).toBeNull();
+  });
+
+  it('takes a stand-in for Google on this computer, and never on Vercel', () => {
+    const GOOGLE_STAND_IN = 'http://localhost:3101';
+    expect(readConfig({ ...GOOGLE, GOOGLE_STAND_IN }).google?.tokenUrl).toBe('http://localhost:3101/token');
+    for (const VERCEL_ENV of ['production', 'preview', 'development']) {
+      const { google } = readConfig({ ...GOOGLE, GOOGLE_STAND_IN, VERCEL_ENV });
+      expect(JSON.stringify(google)).not.toContain('localhost');
+    }
+  });
+
+  it('has room for ten profiles unless a number is set', () => {
+    expect(readConfig({}).maxProfiles).toBe(10);
+    expect(readConfig({ MAX_PROFILES: 'many' }).maxProfiles).toBe(10);
+    expect(readConfig({ MAX_PROFILES: ' 2 ' }).maxProfiles).toBe(2);
   });
 });
 
 it('names what is still missing, and never what is set', () => {
   expect(missingSettings(readConfig({}))).toHaveLength(2);
-  const missing = missingSettings(readConfig({ SETUP_CODE: CODE }));
+  const missing = missingSettings(readConfig(GOOGLE));
   expect(missing).toEqual([expect.stringContaining('DATABASE_URL')]);
-  expect(missing.join()).not.toContain(CODE);
-  const ready = { SETUP_CODE: CODE, DATABASE_URL: 'postgres://x' };
+  expect(missing.join()).not.toContain('a-secret');
+  const ready = { ...GOOGLE, DATABASE_URL: 'postgres://x' };
   expect(missingSettings(readConfig(ready))).toEqual([]);
   // Without its own address the server would refuse every request, so it has to say why.
   expect(missingSettings(readConfig({ ...ready, VERCEL_ENV: 'production' }))).toEqual([expect.stringContaining('APP_ORIGIN')]);

@@ -3,6 +3,7 @@ import { AREAS, type Area } from './areas';
 import { isDay } from './dates';
 import { LEVELS, type Level } from './levels';
 import { MUSCLES, type Muscle } from './muscles';
+import { OWNER } from './people';
 
 /**
  * Everything the app saves is a record: a kind, an id and a small JSON value. The phone
@@ -221,6 +222,8 @@ export type Change = z.infer<typeof changeSchema>;
 export const MAX_CHANGES = 200;
 
 export const syncRequestSchema = z.object({
+  /** Whose training the phone holds. Before there were profiles, phones did not say. */
+  person: z.string().max(100).default(OWNER),
   /** The last server number this phone has seen. 0 asks for everything. */
   cursor: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
   changes: z.array(changeSchema).max(MAX_CHANGES),

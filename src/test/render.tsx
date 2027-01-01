@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import type { SyncRequest, SyncResponse } from '@/shared/records';
+import type { Status } from '@/client/api';
 import { ServicesContext } from '@/client/services';
 import { Store } from '@/client/store';
 import { Syncer } from '@/client/syncer';
@@ -31,6 +32,9 @@ export function renderTrained(screen: ReactNode, path = '/', prepare?: (store: S
     await prepare?.(store);
   });
 }
+
+/** What a server with everything set up says to a stranger, with `more` changed. */
+export const statusOf = (more: Partial<Status> = {}): Status => ({ missing: [], google: true, hasPasskey: false, signedIn: false, person: null, ...more });
 
 /** Where the app is now. */
 export const here = () => window.location.pathname + window.location.search;

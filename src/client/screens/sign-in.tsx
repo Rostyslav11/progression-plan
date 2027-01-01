@@ -1,9 +1,8 @@
-import { useState } from 'react';
 import { APP_NAME } from '@/shared/app';
-import { ApiError, type Status } from '../api';
+import type { Status } from '../api';
 import { useInstalled } from '../install';
-import { addPasskey, signIn } from '../passkeys';
 import { ScreenLink } from '../ui/link';
+import { SignInWays } from '../ui/sign-in-ways';
 
 type Props = {
   /** Null when the server could not be asked. */
@@ -14,22 +13,6 @@ type Props = {
 
 export function SignInScreen({ status, onSignedIn, onRetry }: Props) {
   const installed = useInstalled();
-  const [adding, setAdding] = useState(status !== null && !status.hasPasskey);
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-
-  async function run(work: () => Promise<void>) {
-    setBusy(true);
-    setProblem(null);
-    try {
-      await work();
-      onSignedIn();
-    } catch (error) {
-      setProblem(error instanceof ApiError ? error.message : 'Something went wrong. Try again.');
-      setBusy(false);
-    }
-  }
 
   let content;
   if (status === null) {
@@ -56,48 +39,11 @@ export function SignInScreen({ status, onSignedIn, onRetry }: Props) {
         </button>
       </>
     );
-  } else if (adding) {
-    content = (
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void run(() => addPasskey(code));
-        }}
-      >
-        <p>{status.hasPasskey ? 'Add this device with your setup code.' : 'First time here. Enter your setup code, then confirm with Face ID.'}</p>
-        <label className="field">
-          <b>Setup code</b>
-          <input
-            type="password"
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            enterKeyHint="go"
-            required
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-          />
-          <small>The one you saved as SETUP_CODE on Vercel</small>
-        </label>
-        <button type="submit" className="button" disabled={busy}>
-          Set up Face ID
-        </button>
-        {status.hasPasskey && (
-          <button type="button" className="text-button" onClick={() => setAdding(false)}>
-            Back to sign in
-          </button>
-        )}
-      </form>
-    );
   } else {
     content = (
       <>
-        <button type="button" className="button" disabled={busy} onClick={() => void run(signIn)}>
-          Sign in with Face ID
-        </button>
-        <button type="button" className="text-button" onClick={() => setAdding(true)}>
-          Use the setup code on a new device
-        </button>
+        <SignInWays status={status} person={null} onSignedIn={onSignedIn} />
+        {status.google && <p className="soft">New here? You get a profile of your own.</p>}
       </>
     );
   }
@@ -110,11 +56,6 @@ export function SignInScreen({ status, onSignedIn, onRetry }: Props) {
       </div>
       <h1>{APP_NAME}</h1>
       {content}
-      {problem && (
-        <p className="warn" role="alert">
-          {problem}
-        </p>
-      )}
       {!installed && (
         <ScreenLink to="/install" className="text-button push-down">
           On an iPhone? Put it on your Home Screen first

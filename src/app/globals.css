@@ -2654,9 +2654,29 @@ button.row {
   justify-items: start;
 }
 
-.sign-in form {
+.sign-in-ways {
   display: grid;
-  gap: 16px;
+  gap: 12px;
+}
+
+.list .sign-in-ways {
+  padding-bottom: 14px;
+}
+
+/* Google asks for its own mark on a plain white or near-black button. */
+.google {
+  background: #fff;
+  color: #1f1f1f;
+}
+
+.google:disabled {
+  background: #fff;
+  color: #1f1f1f;
+  opacity: 0.6;
+}
+
+[data-theme='light'] .google {
+  box-shadow: inset 0 0 0 1px #747775;
 }
 
 .missing {

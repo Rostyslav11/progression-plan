@@ -12,7 +12,7 @@ renamed, or removed; don't hand-edit it otherwise.
 | [app-shell](context/app-shell/) | One static page for all screens, client router, service worker, offline opening, updates, Home Screen install, theme and design tokens |
 | [body-weight](context/body-weight/) | Weigh-ins, 7-day average, weekly change and warning, goal, weight chart |
 | [data-sync](context/data-sync/) | Records, phone database, outbox, `/api/sync`, conflict rules, Postgres tables |
-| [sign-in](context/sign-in/) | Passkeys, setup code, sessions, cookies, origin checks |
+| [sign-in](context/sign-in/) | Google sign-in, profiles, passkeys, sessions, cookies, origin checks |
 | [training](context/training/) | Logging sets, removing exercises, targets and records, progressions, what goes up or down, skills, sets per muscle, moving figures, exercises, plan and changing it, light weeks, machines, bands, past workouts, the report for Claude and its link, loading an old log and saving a copy |
 
 **Loose docs** (directly under `context/`, no domain folder): _none yet._

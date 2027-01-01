@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { AppPath } from '@/shared/paths';
 import { api, type Status } from './api';
-import { usePath } from './router';
+import { navigate, usePath } from './router';
 import { BandsScreen } from './screens/bands';
 import { DataScreen } from './screens/data';
 import { DoneScreen } from './screens/done';
@@ -56,8 +56,8 @@ function openServices(): Promise<Services> {
 export async function findPhase(services: Services): Promise<Phase> {
   if (services.store.opened) return { at: 'open', services };
   const status = await api.status().catch(() => null);
-  if (!status?.signedIn) return { at: 'sign-in', services, status };
-  await services.store.markOpened();
+  if (!status?.person) return { at: 'sign-in', services, status };
+  await services.store.markOpened(status.person);
   return { at: 'open', services };
 }
 
@@ -76,6 +76,17 @@ export function App() {
 
   useEffect(boot, [boot]);
 
+  // On an iPhone, Google may finish in a window over the app. Then nothing tells this page.
+  const isSigningIn = phase.at === 'sign-in';
+  useEffect(() => {
+    if (!isSigningIn) return;
+    const back = () => {
+      if (document.visibilityState === 'visible') void api.status().then((status) => status.person && boot(), () => {});
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [isSigningIn, boot]);
+
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) return startUpdates(navigator.serviceWorker);
   }, []);
@@ -91,9 +102,11 @@ export function App() {
     );
   }
   if (phase.at === 'sign-in') {
-    const { services, status } = phase;
-    const onSignedIn = () => void services.store.markOpened().then(() => setPhase({ at: 'open', services }));
-    return <SignInScreen key={String(status?.hasPasskey)} status={status} onSignedIn={onSignedIn} onRetry={boot} />;
+    const onSignedIn = () => {
+      navigate('/', { replace: true });
+      boot();
+    };
+    return <SignInScreen status={phase.status} onSignedIn={onSignedIn} onRetry={boot} />;
   }
   return (
     <ServicesContext value={phase.services}>

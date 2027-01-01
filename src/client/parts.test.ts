@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GROUND } from '@/shared/app';
 import { stubMedia } from '@/test/render';
 import { api, ApiError } from './api';
+import { goToGoogle } from './google';
 import { useInstalled } from './install';
 import { addPasskey, signIn } from './passkeys';
 import { useServices, useToday } from './services';
@@ -19,8 +20,8 @@ describe('api', () => {
 
   it('sends JSON and reads the answer', async () => {
     answer('{"cursor":3}');
-    expect(await api.sync({ cursor: 2, changes: [] })).toEqual({ cursor: 3 });
-    expect(fetch).toHaveBeenCalledWith('/api/sync', expect.objectContaining({ method: 'POST', body: '{"cursor":2,"changes":[]}' }));
+    expect(await api.sync({ person: 'owner', cursor: 2, changes: [] })).toEqual({ cursor: 3 });
+    expect(fetch).toHaveBeenCalledWith('/api/sync', expect.objectContaining({ method: 'POST', body: '{"person":"owner","cursor":2,"changes":[]}' }));
     await api.status();
     expect(fetch).toHaveBeenLastCalledWith('/api/auth/status', expect.objectContaining({ method: 'GET', body: undefined }));
   });
@@ -38,7 +39,7 @@ describe('api', () => {
 });
 
 describe('passkeys', () => {
-  const post = vi.fn(async (path: string) => ({ from: path }) as never);
+  const post = vi.fn(async (path: string) => ({ from: path, person: 'owner' }) as never);
   beforeEach(() => {
     post.mockClear();
     vi.spyOn(api, 'post').mockImplementation(post);
@@ -46,21 +47,30 @@ describe('passkeys', () => {
 
   it('answers the question of the server, both ways', async () => {
     vi.mocked(startRegistration).mockResolvedValue('new key' as never);
-    await addPasskey('code');
-    expect(startRegistration).toHaveBeenCalledWith({ optionsJSON: { from: '/api/auth/register/options' } });
-    expect(post.mock.calls).toEqual([['/api/auth/register/options', { setupCode: 'code' }], ['/api/auth/register/verify', 'new key']]);
+    await addPasskey();
+    expect(startRegistration).toHaveBeenCalledWith({ optionsJSON: expect.objectContaining({ from: '/api/auth/register/options' }) });
+    expect(post.mock.calls).toEqual([['/api/auth/register/options', {}], ['/api/auth/register/verify', 'new key']]);
     post.mockClear();
     vi.mocked(startAuthentication).mockResolvedValue('signature' as never);
-    await signIn();
-    expect(post.mock.calls).toEqual([['/api/auth/login/options', {}], ['/api/auth/login/verify', 'signature']]);
+    expect(await signIn('owner')).toBe('owner');
+    expect(post.mock.calls).toEqual([['/api/auth/login/options', { person: 'owner' }], ['/api/auth/login/verify', 'signature']]);
   });
 
   it('puts browser errors in plain words', async () => {
     for (const [name, code] of [['InvalidStateError', 'has_passkey'], ['NotAllowedError', 'cancelled'], ['AbortError', 'cancelled'], ['Error', 'passkey_failed']]) {
       vi.mocked(startAuthentication).mockRejectedValueOnce(Object.assign(new Error('x'), { name }));
-      await expect(signIn()).rejects.toMatchObject({ code });
+      await expect(signIn(null)).rejects.toMatchObject({ code });
     }
   });
+});
+
+it('leaves for Google on the address the server gives', async () => {
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ url: 'https://google.example/auth' });
+  const assign = vi.fn();
+  vi.stubGlobal('location', { ...window.location, assign });
+  await goToGoogle('owner');
+  expect(post).toHaveBeenCalledExactlyOnceWith('/api/auth/google/start', { person: 'owner' });
+  expect(assign).toHaveBeenCalledExactlyOnceWith('https://google.example/auth');
 });
 
 describe('colours', () => {

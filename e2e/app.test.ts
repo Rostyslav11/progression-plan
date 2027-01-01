@@ -1,7 +1,15 @@
+import type { Server } from 'node:http';
 import { expect, request, test, type BrowserContext, type Page } from '@playwright/test';
 import { sampleItems } from '../src/test/sample';
 import { localDay } from '../src/shared/dates';
 import { toFile } from '../src/shared/transfer';
+import { startGoogle } from './google';
+
+let google: Server;
+test.beforeAll(async () => {
+  google = await startGoogle();
+});
+test.afterAll(() => google.close());
 
 /** Gives the browser a passkey device that says yes, as Face ID would. */
 async function addFaceId(context: BrowserContext, page: Page) {
@@ -20,20 +28,25 @@ async function addFaceId(context: BrowserContext, page: Page) {
 }
 
 const weightBox = (page: Page) => page.getByRole('textbox', { name: 'Weight in kilograms' });
+async function withGoogle(page: Page, email: string) {
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await page.getByRole('link', { name: email }).click();
+}
 const synced = (page: Page) => page.getByText('Everything is saved.');
 
 test('sign in, log offline, open offline, sync, and start fresh after signing out', async ({ context, page }) => {
   await addFaceId(context, page);
 
-  await test.step('the owner sets up Face ID with the code', async () => {
+  await test.step('the owner comes in with Google and sets up Face ID', async () => {
     await page.goto('/');
-    await page.getByLabel('Setup code').fill('not-the-right-code');
-    await page.getByRole('button', { name: 'Set up Face ID' }).click();
-    await expect(page.getByText('That is not the setup code.')).toBeVisible();
-    await page.getByLabel('Setup code').fill('only-for-these-tests');
-    await page.getByRole('button', { name: 'Set up Face ID' }).click();
+    await withGoogle(page, 'owner@example.com');
     await expect(page.getByRole('link', { name: 'Weigh in' })).toBeVisible();
     await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.getByRole('link', { name: 'More' }).click();
+    await expect(page.getByText('owner@example.com')).toBeVisible();
+    await page.getByRole('button', { name: 'Set up Face ID' }).click();
+    await expect(page.getByRole('button', { name: 'Set up Face ID' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Today' }).click();
   });
 
   await test.step('a weight logged without a connection stays on the phone', async () => {
@@ -178,6 +191,31 @@ test('sign in, log offline, open offline, sync, and start fresh after signing ou
     await claude.dispose();
     await button('Back').click();
     await expect(page.getByRole('heading', { name: 'More' })).toBeVisible();
+  });
+
+  await test.step('somebody else gets a profile of their own, on the same phone', async () => {
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await withGoogle(page, 'sam@example.com');
+    await expect(page.getByRole('link', { name: 'Weigh in' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Bench press/ })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Weigh in' }).click();
+    await weightBox(page).fill('60,5');
+    await page.getByRole('button', { name: 'Save weight' }).click();
+    await page.getByRole('link', { name: 'More' }).click();
+    await expect(page.getByText('sam@example.com')).toBeVisible();
+    await page.getByRole('button', { name: 'Sync now' }).click();
+    await expect(synced(page)).toBeVisible();
+  });
+
+  await test.step('a phone that holds training lets only the same person sign in again', async () => {
+    await context.clearCookies();
+    await page.getByRole('button', { name: 'Sync now' }).click();
+    await withGoogle(page, 'owner@example.com');
+    await expect(page.getByText('This phone holds the training of somebody else.')).toBeVisible();
+    await withGoogle(page, 'sam@example.com');
+    await expect(page.getByRole('link', { name: '60.5 kg' })).toBeVisible();
+    await page.getByRole('link', { name: 'More' }).click();
+    await expect(synced(page)).toBeVisible();
   });
 
   await test.step('signing out empties the phone, signing in brings it all back', async () => {

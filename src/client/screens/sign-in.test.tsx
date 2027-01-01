@@ -2,8 +2,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { stubMedia } from '@/test/render';
+import { statusOf, stubMedia } from '@/test/render';
 import { ApiError, type Status } from '../api';
+import * as google from '../google';
 import * as passkeys from '../passkeys';
 import { SignInScreen } from './sign-in';
 
@@ -13,49 +14,55 @@ beforeEach(() => {
   onSignedIn.mockReset();
   onRetry.mockReset();
   stubMedia();
+  window.history.replaceState(null, '', '/');
 });
 const show = (status: Partial<Status> | null) =>
-  render(
-    <SignInScreen
-      status={status && { missing: [], hasPasskey: true, signedIn: false, ...status }}
-      onSignedIn={onSignedIn}
-      onRetry={onRetry}
-    />,
-  );
+  render(<SignInScreen status={status && statusOf(status)} onSignedIn={onSignedIn} onRetry={onRetry} />);
+const button = (name: string) => screen.queryByRole('button', { name });
 
 describe('sign in', () => {
-  it('takes one tap once a passkey exists', async () => {
-    vi.spyOn(passkeys, 'signIn').mockResolvedValue();
+  it('leaves for Google on a new phone, which holds nobody’s training', async () => {
+    const go = vi.spyOn(google, 'goToGoogle').mockResolvedValue();
     show({});
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in with Face ID' }));
+    expect(button('Sign in with Face ID')).toBeNull();
+    await userEvent.click(button('Continue with Google')!);
+    expect(go).toHaveBeenCalledExactlyOnceWith(null);
+    // Somebody who closes Google's page comes back to this one, so it has to go on working.
+    expect((button('Continue with Google') as HTMLButtonElement).disabled).toBe(false);
+    expect(onSignedIn).not.toHaveBeenCalled();
+  });
+
+  it('offers Face ID once somebody has set it up', async () => {
+    const signIn = vi.spyOn(passkeys, 'signIn').mockResolvedValue('owner');
+    show({ hasPasskey: true });
+    await userEvent.click(button('Sign in with Face ID')!);
+    expect(signIn).toHaveBeenCalledExactlyOnceWith(null);
     expect(onSignedIn).toHaveBeenCalledOnce();
   });
 
-  it('asks for the setup code the first time', async () => {
-    const add = vi.spyOn(passkeys, 'addPasskey').mockResolvedValue();
-    show({ hasPasskey: false });
-    await userEvent.type(screen.getByLabelText(/Setup code/), 'the-code{Enter}');
-    expect(add).toHaveBeenCalledExactlyOnceWith('the-code');
-    expect(onSignedIn).toHaveBeenCalledOnce();
-  });
-
-  it('lets a new device in with the setup code, and back', async () => {
-    show({});
-    await userEvent.click(screen.getByRole('button', { name: /new device/ }));
-    expect(screen.getByLabelText(/Setup code/)).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
-    expect(screen.getByRole('button', { name: 'Sign in with Face ID' })).toBeTruthy();
+  it('works with Face ID alone', () => {
+    show({ google: false, hasPasskey: true });
+    expect(button('Sign in with Face ID')).toBeTruthy();
+    expect(button('Continue with Google')).toBeNull();
   });
 
   it('explains what went wrong and can be tried again', async () => {
     vi.spyOn(passkeys, 'signIn').mockRejectedValueOnce(new ApiError('x', 'Try with your thumb.')).mockRejectedValueOnce(new Error('bug'));
-    show({});
-    const button = screen.getByRole('button', { name: 'Sign in with Face ID' });
-    await userEvent.click(button);
+    show({ hasPasskey: true });
+    await userEvent.click(button('Sign in with Face ID')!);
     expect(screen.getByRole('alert').textContent).toBe('Try with your thumb.');
-    await userEvent.click(button);
+    await userEvent.click(button('Sign in with Face ID')!);
     expect(screen.getByRole('alert').textContent).toContain('Something went wrong');
     expect(onSignedIn).not.toHaveBeenCalled();
+  });
+
+  it('says what went wrong at Google', () => {
+    for (const [code, words] of [['full', 'no room'], ['lost', 'Open the app in Safari'], ['something-new', 'Try again in a minute']]) {
+      window.history.replaceState(null, '', `/more?problem=${code}`);
+      const { unmount } = show({});
+      expect(screen.getByRole('alert').textContent).toContain(words);
+      unmount();
+    }
   });
 
   it('lists what the server still needs', async () => {

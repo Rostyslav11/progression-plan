@@ -3,7 +3,7 @@ name: tests-and-checks
 description: Tests and the pull request check — vitest, PGlite, FakeAuthenticator, playwright e2e, check-change.mjs, 80% of changed lines, No docs needed line
 tags: [testing, ci, process]
 scope: process
-last_updated: 31-12-2026
+last_updated: 01-01-2027
 ---
 
 # Tests and checks
@@ -13,11 +13,11 @@ last_updated: 31-12-2026
 `npm test` runs them all in about ten seconds. They sit next to the code.
 
 - **Database:** `testDb()` starts a real Postgres inside the process and builds it with the real migrations. Don't fake SQL.
-- **Sign-in:** `FakeAuthenticator` signs like a real passkey, so the server's checks run for real.
+- **Sign-in:** `FakeAuthenticator` signs like a real passkey, and `FakeGoogle` checks what the app sends as Google does, so the server's checks run for real.
 - **Screens:** `renderScreen()` shows a screen with a real store and a server that takes everything. Find things the way a person does, by role and label. `renderTrained()` does the same with the made-up training from `src/test/sample.ts` loaded, at an address of your choice.
 - **Time zone:** tests run in Auckland. A mix-up between UTC and the phone's day fails there.
 - **Test mode:** `vitest.config.mts` sets `NODE_ENV` to `test`. Vercel builds with `production`, where React has no `act` and every screen test would fail.
-- **Browser test:** `e2e/app.test.ts` drives the built app in a phone-sized Chromium: set up Face ID, log a weight and a whole workout offline, close and open the app offline, sync, sign out, sign in. It needs an empty database. Before it closes the app it waits until the screen shows what was saved: a tap alone does not mean the phone has written it.
+- **Browser test:** `e2e/app.test.ts` drives the built app in a phone-sized Chromium: sign in with a stand-in for Google, set up Face ID, log a weight and a whole workout offline, close and open the app offline, sync, sign in as somebody else, sign in again. It needs an empty database. Before it closes the app it waits until the screen shows what was saved: a tap alone does not mean the phone has written it.
 
 ## The pull request check
 

@@ -3,9 +3,11 @@ import { z } from 'zod';
 import { syncRequestSchema } from '@/shared/records';
 import { LINK_MINUTES, newLinkSchema } from '@/shared/report-link';
 import {
+  beginGoogle,
   beginLogin,
   beginRegistration,
   endSession,
+  finishGoogle,
   finishLogin,
   finishRegistration,
   hasPasskey,
@@ -15,7 +17,7 @@ import {
 } from './auth';
 import { missingSettings, readConfig, type Config } from './config';
 import { getDb, type Db } from './db';
-import { HttpError, json, plain, readBody, requireOwnOrigin, respond } from './http';
+import { goTo, HttpError, json, plain, readBody, requireOwnOrigin, respond } from './http';
 import { cancelReport, createReport, dropDeadReports, hasReport, openReport, reportState } from './reports';
 import { sync } from './sync';
 
@@ -32,6 +34,8 @@ const passkeyResponse = z.looseObject({
 
 export type Handlers = Record<
   | 'status'
+  | 'googleStart'
+  | 'googleCallback'
   | 'registerOptions'
   | 'registerVerify'
   | 'loginOptions'
@@ -45,6 +49,9 @@ export type Handlers = Record<
   | 'peekReport',
   Handler
 >;
+
+/** Whose training the phone holds. Nobody yet on a new one. */
+const expected = z.object({ person: z.string().max(100).nullish() });
 
 const DEAD_LINK = `This link does not work any more. A report can be opened for ${LINK_MINUTES} minutes and a few times only. Make a new link in the app, under More, Report for Claude.\n`;
 
@@ -71,19 +78,41 @@ export function createHandlers(getConfig: () => Config, openDb: (url: string) =>
   return {
     status: (request) =>
       respond(async () => {
-        const missing = missingSettings(getConfig());
-        if (missing.length > 0) return json({ missing, hasPasskey: false, signedIn: false });
+        const config = getConfig();
+        const missing = missingSettings(config);
+        if (!config.databaseUrl || config.origins.length === 0) {
+          return json({ missing, google: false, hasPasskey: false, signedIn: false, person: null });
+        }
         const ready = context();
+        const google = config.google !== null;
         const session = await readSession(ready, request);
+        const anyPasskey = await hasPasskey(ready);
+        const person = session && { id: session.person, email: session.email, passkey: await hasPasskey(ready, session.person) };
         return json(
-          { missing, hasPasskey: await hasPasskey(ready), signedIn: session !== null },
+          // Without Google a passkey still lets its person in, so then nothing is missing yet.
+          { missing: google || anyPasskey ? [] : missing, google, hasPasskey: anyPasskey, signedIn: session !== null, person },
           { cookies: session?.cookies },
         );
       }),
 
+    googleStart: post(async (ready, request, origin) => {
+      const { person = null } = await readBody(request, expected);
+      const { url, cookies } = await beginGoogle(ready, origin, person);
+      return json({ url }, { cookies });
+    }),
+
+    // A person is looking at this one, so it always ends on a page of the app.
+    googleCallback: async (request) => {
+      try {
+        return goTo('/', await finishGoogle(context(), request));
+      } catch (error) {
+        if (!(error instanceof HttpError)) console.error('Sign-in with Google failed', error);
+        return goTo(`/more?problem=${error instanceof HttpError ? error.code : 'server_error'}`);
+      }
+    },
+
     registerOptions: post(async (ready, request, origin) => {
-      const { setupCode } = await readBody(request, z.object({ setupCode: z.string().max(500).nullable() }));
-      const { options, cookies } = await beginRegistration(ready, request, origin, setupCode);
+      const { options, cookies } = await beginRegistration(ready, request, origin);
       return json(options, { cookies });
     }),
 
@@ -92,22 +121,27 @@ export function createHandlers(getConfig: () => Config, openDb: (url: string) =>
       return json({ ok: true }, { cookies: await finishRegistration(ready, request, origin, body as unknown as RegistrationResponseJSON) });
     }),
 
-    loginOptions: post(async (ready, _request, origin) => {
-      const { options, cookies } = await beginLogin(ready, origin);
+    loginOptions: post(async (ready, request, origin) => {
+      const { person = null } = await readBody(request, expected);
+      const { options, cookies } = await beginLogin(ready, origin, person);
       return json(options, { cookies });
     }),
 
     loginVerify: post(async (ready, request, origin) => {
       const body = await readBody(request, passkeyResponse);
-      return json({ ok: true }, { cookies: await finishLogin(ready, request, origin, body as unknown as AuthenticationResponseJSON) });
+      const { person, cookies } = await finishLogin(ready, request, origin, body as unknown as AuthenticationResponseJSON);
+      return json({ ok: true, person }, { cookies });
     }),
 
     logout: post(async (ready, request, origin) => json({ ok: true }, { cookies: await endSession(ready, request, origin) })),
 
     sync: post(async (ready, request) => {
       const { person, cookies } = await requireSession(ready, request);
+      const body = await readBody(request, syncRequestSchema);
+      // Somebody else signed in on this phone. Their training must not take in what it holds.
+      if (body.person !== person) throw new HttpError(401, 'signed_out', 'Sign in as the person whose training this is.');
       await dropDeadReports(ready.db);
-      return json(await sync(ready.db, person, await readBody(request, syncRequestSchema)), { cookies });
+      return json(await sync(ready.db, person, body), { cookies });
     }),
 
     reportState: (request) =>

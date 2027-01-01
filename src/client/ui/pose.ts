@@ -28,7 +28,7 @@ function standing(hip: Point, foot: Point, toes = -160): readonly [knee: Point, 
   return [along(hip, way + bend, LONG.thigh), foot, along(foot, toes, LONG.foot)];
 }
 
-type Joints = Record<'hip' | 'shoulder' | 'elbow' | 'hand' | 'knuckle' | 'knee' | 'foot' | 'toe' | 'head' | 'knee2' | 'foot2' | 'toe2', Point>;
+type Joints = Record<'hip' | 'shoulder' | 'elbow' | 'hand' | 'knuckle' | 'knee' | 'foot' | 'toe' | 'head' | 'knee2' | 'foot2' | 'toe2' | 'elbow2' | 'hand2', Point>;
 
 function sideJoints(move: SideMove, at: number): Joints {
   const turn = (part: Turn) => between(part, at);
@@ -36,6 +36,8 @@ function sideJoints(move: SideMove, at: number): Joints {
   const shoulder = along(hip, turn(move.torso), LONG.torso);
   const elbow = along(shoulder, turn(move.upper), LONG.upper);
   const hand = along(elbow, turn(move.fore), LONG.fore);
+  const arm2 = move.otherArm ?? move;
+  const elbow2 = along(shoulder, turn(arm2.upper), LONG.upper);
   const leg = ({ thigh, shin }: { thigh: Turn; shin: Turn }, foot?: Turn) => {
     const knee = along(hip, turn(thigh), LONG.thigh);
     const ankle = along(knee, turn(shin), LONG.shin);
@@ -58,6 +60,8 @@ function sideJoints(move: SideMove, at: number): Joints {
     knee2,
     foot2,
     toe2,
+    elbow2,
+    hand2: along(elbow2, turn(arm2.fore), LONG.fore),
   };
   const root = joints[move.root];
   return Object.fromEntries(Object.entries(joints).map(([name, point]) => [name, less(point, root)])) as Joints;
@@ -133,6 +137,7 @@ function drawSide(move: SideMove, at: number): Drawing {
   const loads = { shoulder: [j.shoulder[0] - 7, j.shoulder[1] - 3] as Point, hip: [j.hip[0], j.hip[1] - 12] as Point, belt: [j.hip[0], j.hip[1] + 30] as Point, ankle: j.foot, sled: j.foot };
   const lines = [];
   if (move.cable) lines.push(line(move.cable, move.load === 'ankle' ? j.foot : held));
+  if (move.otherArm?.cable) lines.push(line(move.otherArm.cable, j.hand2));
   if (move.load === 'belt') lines.push(line(j.hip, loads.belt));
   if (move.load === 'sled') {
     const way = between(move.foot ?? 90, at);
@@ -140,13 +145,13 @@ function drawSide(move: SideMove, at: number): Drawing {
   }
   const loaded = { shoulder: 15, hip: 15, belt: 10, ankle: 6, sled: 0 } as const;
   return {
-    far: move.other ? legs(j.knee2, j.foot2, j.toe2) : '',
+    far: (move.other ? legs(j.knee2, j.foot2, j.toe2) : '') + (move.otherArm ? limb(j.shoulder, j.elbow2, 6, 4.4) + limb(j.elbow2, j.hand2, 4.4, 3.4) : ''),
     body:
       limb(j.shoulder, j.hip, 8.6, 7) + legs(j.knee, j.foot, j.toe) + dot(j.head, 9),
     arms: limb(j.shoulder, j.elbow, 6, 4.4) + limb(j.elbow, j.hand, 4.4, 3.4) + (move.wrist ? limb(j.hand, j.knuckle, 3.4, 3.4) : ''),
     shorts: limb(j.hip, part(j.hip, j.knee, 0.55), 8.2, 7),
     lines: lines.join(''),
-    weights: (move.holds ? dot(held, HELD[move.holds]) : '') + (move.load && loaded[move.load] ? dot(loads[move.load], loaded[move.load]) : ''),
+    weights: (move.holds ? dot(held, HELD[move.holds]) + (move.otherArm ? dot(j.hand2, HELD[move.holds]) : '') : '') + (move.load && loaded[move.load] ? dot(loads[move.load], loaded[move.load]) : ''),
   };
 }
 

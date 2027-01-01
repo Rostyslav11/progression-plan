@@ -3,12 +3,12 @@ name: passkeys
 description: Owner sign-in — passkeys with Face ID, SETUP_CODE, 90-day sessions, __Host- cookies, challenges, origin check, rate limit, APP_ORIGIN
 tags: [auth, passkeys, security, backend]
 scope: backend
-last_updated: 31-12-2026
+last_updated: 01-01-2027
 ---
 
 # Sign-in
 
-The app has one owner and no user accounts. The code is in `src/server/auth.ts`, the endpoints in `src/server/handlers.ts`.
+The app has one owner. The setup code is theirs, and each passkey and session names the person it belongs to. The code is in `src/server/auth.ts`, the endpoints in `src/server/handlers.ts`.
 
 - **First device:** the owner types the setup code (`SETUP_CODE`) and creates a passkey with Face ID. A later device, or a new phone, does the same. A signed-in device can add a passkey without the code.
 - **After that:** Face ID alone. The passkey syncs through the owner's iCloud Keychain.

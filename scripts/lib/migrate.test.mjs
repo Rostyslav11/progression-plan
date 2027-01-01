@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
@@ -34,7 +34,22 @@ describe('applyMigrations', () => {
   it('builds the real tables', async () => {
     await applyMigrations(pg, MIGRATIONS_DIR);
     const { rows } = await pg.query(`select table_name from information_schema.tables where table_schema = 'public' order by 1`);
-    expect(rows.map((row) => row.table_name)).toEqual(['challenges', 'passkeys', 'records', 'reports', 'schema_migrations', 'sessions', 'setup_attempts']);
+    expect(rows.map((row) => row.table_name)).toEqual(['challenges', 'passkeys', 'people', 'records', 'reports', 'schema_migrations', 'sessions', 'setup_attempts']);
+  });
+
+  it('gives everything from before there were profiles to the owner', async () => {
+    const before = await mkdtemp(path.join(tmpdir(), 'migrations-'));
+    for (const name of ['0001_init.sql', '0002_reports.sql']) await cp(path.join(MIGRATIONS_DIR, name), path.join(before, name));
+    await applyMigrations(pg, before);
+    await pg.exec(`
+      insert into records (kind, id, data, updated_at, seq) values ('bodyweight', '2030-01-01', '{"kg":70}', 1, 1);
+      insert into passkeys (id, public_key, counter) values ('key', 'public', 0);
+      insert into sessions (token_hash, expires_at) values ('token', now() + interval '1 day');`);
+    await applyMigrations(pg, MIGRATIONS_DIR);
+    for (const table of ['records', 'passkeys', 'sessions']) {
+      expect((await pg.query(`select person from ${table}`)).rows).toEqual([{ person: 'owner' }]);
+    }
+    expect((await pg.query(`select data from records`)).rows).toEqual([{ data: { kg: 70 } }]);
   });
 });
 

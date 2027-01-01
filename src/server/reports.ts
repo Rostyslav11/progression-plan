@@ -14,27 +14,25 @@ export async function dropDeadReports(db: Db): Promise<void> {
   await db.query(`delete from reports where ${DEAD}`);
 }
 
-/** A new link takes the place of the last one, so there is never more than one to think of. */
-export async function createReport(db: Db, { text, opens }: NewLink): Promise<LinkAnswer> {
+/** A new link takes the place of the person's last one, so there is never more than one to think of. */
+export async function createReport(db: Db, person: string, { text, opens }: NewLink): Promise<LinkAnswer> {
   const token = newToken();
   await db.transaction(async (tx) => {
-    await tx.query(`delete from reports`);
-    await tx.query(`insert into reports (token_hash, body, opens_left, expires_at) values ($1, $2, $3, now() + make_interval(mins => $4))`, [
-      hash(token),
-      text,
-      opens,
-      LINK_MINUTES,
-    ]);
+    await tx.query(`delete from reports where person = $1`, [person]);
+    await tx.query(
+      `insert into reports (token_hash, person, body, opens_left, expires_at) values ($1, $2, $3, $4, now() + make_interval(mins => $5))`,
+      [hash(token), person, text, opens, LINK_MINUTES],
+    );
   });
   return { token, opensLeft: opens, secondsLeft: LINK_MINUTES * 60 };
 }
 
-export async function cancelReport(db: Db): Promise<void> {
-  await db.query(`delete from reports`);
+export async function cancelReport(db: Db, person: string): Promise<void> {
+  await db.query(`delete from reports where person = $1`, [person]);
 }
 
-export async function reportState(db: Db): Promise<LinkState | null> {
-  const { rows } = await db.query<Row>(`select opens_left, ${SECONDS} from reports where not (${DEAD})`);
+export async function reportState(db: Db, person: string): Promise<LinkState | null> {
+  const { rows } = await db.query<Row>(`select opens_left, ${SECONDS} from reports where person = $1 and not (${DEAD})`, [person]);
   return rows[0] ? { opensLeft: rows[0].opens_left, secondsLeft: rows[0].seconds } : null;
 }
 

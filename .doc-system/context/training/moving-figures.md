@@ -3,7 +3,7 @@ name: moving-figures
 description: Moving figures — ExerciseFigure, movements as two poses (MOVES in movements.ts), matching an exercise by name and muscle (which-move.ts), drawing (pose.ts), shared clock, reduced motion
 tags: [training, design, animation, frontend]
 scope: frontend
-last_updated: 31-12-2026
+last_updated: 01-01-2027
 ---
 
 # Moving figures
@@ -12,7 +12,7 @@ Every exercise shows how it moves, so that it can be told apart at a glance. `Ex
 
 ## From an exercise to a picture
 
-1. `which-move.ts` finds the movement by the exercise's name, first rule first. Where a word like "curl" or "pull" is not enough, the main muscle decides. Nothing is stored, so exercises from an old file and new ones work alike.
+1. `which-move.ts` finds the movement by the exercise's name, first rule first. Where a word like "curl" or "pull" is not enough, the main muscle decides. For glutes, legs and core there is no fallback: a name that no rule knows shows the dumbbell, because a wrong picture misleads more than none. Nothing is stored, so exercises from an old file and new ones work alike.
 2. `movements.ts` holds each movement as two poses: the direction of every limb in degrees at the start and at the end, plus the bench, bar, cable or weight.
 3. `pose.ts` turns a moment between the two into outlines, and finds the square that holds the whole movement.
 

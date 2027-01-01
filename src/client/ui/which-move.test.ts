@@ -20,12 +20,29 @@ describe('which movement an exercise is', () => {
     ['Front squat', 'squat'],
     ['One-leg press', 'one-leg-press'],
     ['Leg press', 'leg-press'],
-    ['Calf press (leg press)', 'calf-raise'],
+    ['Calf raises', 'calf-raise'],
+    ['Calf press (leg press)', 'calf-press'],
     ['Seated leg curls', 'seated-leg-curl'],
     ['Lying leg curls', 'lying-leg-curl'],
     ['Hip abduction', 'abduction'],
     ['Abs curl machine', 'crunch'],
     ['Dragon flag', 'dragon-flag'],
+    ['Glute step-downs', 'step-down'],
+    ['Step-ups', 'step-up'],
+    ['Walking lunges', 'lunge'],
+    ['One-leg RDL at the wall', 'one-leg-deadlift'],
+    ['Rdl one leg wall', 'one-leg-deadlift'],
+    ['Romanian deadlift', 'romanian-deadlift'],
+    ['Deadlift', 'deadlift'],
+    ['Goblet squat', 'goblet-squat'],
+    ['Glute bridge', 'glute-bridge'],
+    ['Leg raises on the bench', 'bench-leg-raise'],
+    ['Hanging leg raises', 'leg-raise'],
+    ['Crunches', 'floor-crunch'],
+    ['Cable crunch', 'cable-crunch'],
+    ['Cable face pulls', 'face-pull'],
+    ['Dumbbell flies', 'dumbbell-fly'],
+    ['Kelso shrugs', 'kelso-shrug'],
   ])('%s, by its name', (name, move) => {
     expect(named(name)).toBe(move);
   });
@@ -35,6 +52,14 @@ describe('which movement an exercise is', () => {
     expect(named('Cross curl', { biceps: 1, forearms: 0.5 })).toBe('curl');
     expect(named('Low pull', { lats: 1 })).toBe('pulldown');
     expect(named('Low pull', { 'upper-back': 1, lats: 0.5 })).toBe('row');
+  });
+
+  it('shows a kickback for the muscle it is for, and no wrong picture for what it does not know', () => {
+    expect(named('Cable kickbacks', { glutes: 1 })).toBe('cable-kickback');
+    expect(named('Dumbbell kickbacks', { triceps: 1 })).toBe('kickback');
+    expect(named('Frog pumps', { glutes: 1 })).toBeNull();
+    expect(named('Nordics', { hamstrings: 1 })).toBeNull();
+    expect(named('Russian twist', { core: 1 })).toBeNull();
   });
 
   it('goes by words when a new exercise names no muscle', () => {
@@ -71,6 +96,7 @@ describe('how it is drawn', () => {
     expect(moveOf({ name: 'Pull-ups', measure: 'weight' })).toBe(MOVES['pull-up']);
     expect(drawMove(moveOf({ name: 'Pull-ups', measure: 'reps' })!, 0).weights).toBe('');
     expect(drawMove(moveOf({ name: 'Glute bridge', measure: 'reps' })!, 0).weights).toBe('');
+    expect(drawMove(moveOf({ name: 'Glute bridge', measure: 'weight' })!, 0).weights).not.toBe('');
     expect(drawMove(moveOf({ name: 'Hip thrust', measure: 'weight' })!, 0).weights).not.toBe('');
   });
 

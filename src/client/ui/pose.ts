@@ -20,12 +20,12 @@ const along = ([x, y]: Point, degrees: number, distance: number): Point => {
 const less = ([x, y]: Point, [dx, dy]: Point): Point => [x - dx, y - dy];
 
 /** The leg from this hip to a foot that stays where it is, with the knee in front. */
-function standing(hip: Point, foot: Point): readonly [knee: Point, foot: Point, toe: Point] {
+function standing(hip: Point, foot: Point, toes = -160): readonly [knee: Point, foot: Point, toe: Point] {
   const [dx, dy] = less(foot, hip);
   const far = Math.min(Math.hypot(dx, dy), LONG.thigh + LONG.shin - 0.1);
   const way = (Math.atan2(-dy, dx) * 180) / Math.PI;
   const bend = (Math.acos((LONG.thigh ** 2 + far ** 2 - LONG.shin ** 2) / (2 * LONG.thigh * far)) * 180) / Math.PI;
-  return [along(hip, way + bend, LONG.thigh), foot, along(foot, -160, LONG.foot)];
+  return [along(hip, way + bend, LONG.thigh), foot, along(foot, toes, LONG.foot)];
 }
 
 type Joints = Record<'hip' | 'shoulder' | 'elbow' | 'hand' | 'knuckle' | 'knee' | 'foot' | 'toe' | 'head' | 'knee2' | 'foot2' | 'toe2', Point>;
@@ -44,7 +44,7 @@ function sideJoints(move: SideMove, at: number): Joints {
   const [knee, foot, toe] = leg(move, move.foot);
   const { other } = move;
   const start = { hip, shoulder, hand, foot, toe }[move.root];
-  const [knee2, foot2, toe2] = !other ? [knee, foot, toe] : 'foot' in other ? standing(hip, [other.foot[0] + start[0], other.foot[1] + start[1]]) : leg(other);
+  const [knee2, foot2, toe2] = !other ? [knee, foot, toe] : 'foot' in other ? standing(hip, [other.foot[0] + start[0], other.foot[1] + start[1]], other.toes) : leg(other);
   const joints: Joints = {
     hip,
     shoulder,
@@ -132,7 +132,7 @@ function drawSide(move: SideMove, at: number): Drawing {
   const held = move.wrist ? j.knuckle : j.hand;
   const loads = { shoulder: [j.shoulder[0] - 7, j.shoulder[1] - 3] as Point, hip: [j.hip[0], j.hip[1] - 12] as Point, belt: [j.hip[0], j.hip[1] + 30] as Point, ankle: j.foot, sled: j.foot };
   const lines = [];
-  if (move.cable) lines.push(line(move.cable, held));
+  if (move.cable) lines.push(line(move.cable, move.load === 'ankle' ? j.foot : held));
   if (move.load === 'belt') lines.push(line(j.hip, loads.belt));
   if (move.load === 'sled') {
     const way = between(move.foot ?? 90, at);

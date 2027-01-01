@@ -14,6 +14,7 @@ import { LogScreen } from './screens/log';
 import { MachinesScreen } from './screens/machines';
 import { MoreScreen } from './screens/more';
 import { MusclesScreen } from './screens/muscles';
+import { PlanScreen } from './screens/plan';
 import { ProgressScreen } from './screens/progress';
 import { SignInScreen } from './screens/sign-in';
 import { SwapScreen } from './screens/swap';
@@ -108,6 +109,7 @@ const SCREENS: Record<Exclude<AppPath, '/install'>, () => ReactNode> = {
   '/bands': BandsScreen,
   '/done': DoneScreen,
   '/workouts': WorkoutsScreen,
+  '/plan': PlanScreen,
   '/progress': ProgressScreen,
   '/trend': TrendScreen,
   '/skills': SkillsScreen,

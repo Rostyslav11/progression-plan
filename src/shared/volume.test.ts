@@ -68,12 +68,11 @@ const plan: Plan = {
 };
 
 describe('the plan next to what was done', () => {
-  const planned = (day: string) => plannedMuscleSets(plan, exercises, day)?.find((row) => row.muscle === 'chest');
+  const planned = (week: number) => plannedMuscleSets(plan, exercises, week).find((row) => row.muscle === 'chest');
 
   it('gives the sets the plan asks of a muscle in that week', () => {
-    expect(planned('2030-01-09')).toMatchObject({ lifts: 2, skills: 1.5, parts: [{ name: 'Press', sets: 2 }, { name: 'Hold', sets: 1.5 }] });
-    expect(planned('2030-01-14')).toMatchObject({ lifts: 4 });
-    expect(planned('2030-01-01')).toBeUndefined();
+    expect(planned(1)).toMatchObject({ lifts: 2, skills: 1.5, parts: [{ name: 'Press', sets: 2 }, { name: 'Hold', sets: 1.5 }] });
+    expect(planned(2)).toMatchObject({ lifts: 4 });
   });
 
   it('counts every set of the week once', () => {

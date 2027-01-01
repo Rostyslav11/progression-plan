@@ -354,7 +354,11 @@ button:disabled {
   gap: 6px;
 }
 
-.field input {
+.tall > .field {
+  flex: none;
+}
+
+.field :is(input, textarea) {
   width: 100%;
   min-height: 52px;
   padding: 0 14px;
@@ -362,6 +366,15 @@ button:disabled {
   border-radius: 12px;
   background: var(--card);
   font-size: 18px;
+}
+
+.field textarea {
+  field-sizing: content;
+  padding-block: 13px;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.4;
+  resize: none;
 }
 
 .row {
@@ -1572,6 +1585,86 @@ button.row {
 .undo .text-button {
   grid-column: 1 / -1;
   text-align: left;
+}
+
+/* The plan */
+
+.plan-days li + li {
+  border-top: 1px solid var(--line);
+}
+
+.plan-days .row {
+  min-height: 68px;
+}
+
+.plan-days li[aria-current] b::after {
+  content: ', today';
+  font-weight: 500;
+  color: var(--soft);
+}
+
+.plan-item {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.plan-item :is(b, small) {
+  display: block;
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.weekdays button {
+  position: relative;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--soft);
+}
+
+.weekdays button[data-taken='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 8px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.weekdays button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.muscle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+.muscle-grid li {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.tall > .undo {
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Where an exercise is heading */

@@ -21,6 +21,7 @@ Which muscles an exercise trains, and how many hard sets each one gets in a week
 - A set gives a main muscle one set and a helping one half a set. Warm-ups, skipped and `unsure` entries do not count. A left and a right hold are one set together.
 - Planned sets come from the plan's goals for that week, so a light week asks for less. A swap in one workout does not change them.
 - Sets from skills are shown apart from lifts, because holds train a muscle in another way.
+- The plan page adds up what the plan asks for in the current week, so a change shows there at once.
 - Tapping a muscle shows its last six weeks and which exercises the sets came from.
 
 ## The picture

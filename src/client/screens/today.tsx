@@ -3,19 +3,23 @@ import { AREA_ORDER, areaOf, AREAS } from '@/shared/areas';
 import { formatLong, isDay, type Day } from '@/shared/dates';
 import { hardSets, lastLike } from '@/shared/history';
 import { LEVELS } from '@/shared/levels';
-import { goalsInWeekOf, goalsOn, lightId, lightReasons, WEEK } from '@/shared/light';
+import { deloadReminder, goalsInWeekOf, goalsOn, lightId } from '@/shared/light';
 import { routeTo } from '@/shared/paths';
-import type { Entry, Exercise, Goal, Light, Plan, PlanDay, Session } from '@/shared/records';
+import type { Entry, Exercise, Goal, Plan, PlanDay, Session } from '@/shared/records';
 import { draftSet, likeOf, targetKg } from '@/shared/target';
 import { formatNumber, listText } from '@/shared/text';
 import { setsOfWeek } from '@/shared/volume';
 import { goalText, setsText } from '@/shared/words';
 import {
+  bringAllBack,
+  bringBack,
   currentGym,
   entryState,
   hasOwnOrder,
   hasSets,
+  isDeload,
   isInPlan,
+  isSkipped,
   moveEntry,
   newSession,
   nextEntry,
@@ -25,22 +29,27 @@ import {
   putBack,
   removeFromPlan,
   sessionOn,
+  skipAll,
+  skipEntry,
   weekAround,
   WEEKDAYS,
   weekdayOf,
 } from '@/shared/workout';
 import { useInstalled } from '../install';
+import { setDeload } from '../light-days';
 import { forgetRemoved, offerUndo, useRemoved, type Removed } from '../removed';
 import { navigate } from '../router';
 import { useRecords, useServices, useToday } from '../services';
 import { settingOf, takeOut, useDay, useTraining, useWorkout, type Training, type Workout } from '../training';
 import { ExerciseFigure } from '../ui/exercise-figure';
-import { CheckIcon, ChevronIcon, FileIcon, MoonIcon, PhoneIcon, PlusIcon, ScaleIcon, TodayIcon } from '../ui/icons';
+import { CheckIcon, ChevronIcon, CloseIcon, FileIcon, MoonIcon, PhoneIcon, PlusIcon, ScaleIcon, SkipIcon, TodayIcon, UndoIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
 import { SortList } from '../ui/sort-list';
 import { WeekStrip } from '../ui/week-strip';
+import { WorkoutProgress } from '../ui/workout-progress';
 
 export function TodayScreen() {
+  const { store } = useServices();
   const today = useToday();
   const day = useDay();
   const training = useTraining();
@@ -51,12 +60,25 @@ export function TodayScreen() {
   const isToday = day === today;
   const isFuture = day > today;
   const isEmpty = session.entries.length === 0;
+  const skipped = isSkipped(session);
+  const canSkip = !editing && !session.finished && !session.estimated;
+  const [problem, setProblem] = useState(false);
+  const canSkipDay = canSkip && !skipped && !hasSets(session);
+  // Also afterwards, for a workout that turned out to be one. Old days with guessed dates stay as they are.
+  const canDeload = !editing && !skipped && !session.estimated;
+  const isEasy = isDeload(session);
+  const run = (work: Promise<unknown>) =>
+    void work.then(
+      () => setProblem(false),
+      () => setProblem(true),
+    );
+  const change = (edit: (session: Session) => Session) => run(workout.update(edit));
 
   return (
     <main className="screen">
       <Header day={day} today={today} plan={plan} estimated={session.estimated} />
       <WeekStrip day={day} today={today} training={training} />
-      {isToday && !editing && !hasSets(session) && <LightOffer today={today} training={training} />}
+      {isToday && !editing && !skipped && !hasSets(session) && !isEasy && <DeloadReminder today={today} training={training} />}
       {isEmpty ? (
         <NothingPlanned day={day} today={today} training={training} />
       ) : (
@@ -67,9 +89,48 @@ export function TodayScreen() {
               {editing ? 'Done' : 'Edit'}
             </button>
           </div>
-          {!editing && !session.finished && <LightNote day={day} today={today} training={training} session={session} />}
-          {isFuture && !editing && <DoToday day={day} today={today} training={training} />}
-          {editing ? <EditEntries workout={workout} training={training} /> : <Entries session={session} training={training} canLog={!isFuture} />}
+          {hasSets(session) && !session.estimated && !session.finished && !editing && <WorkoutProgress session={session} />}
+          {(canDeload || canSkipDay) && (
+            <div className="day-actions">
+              {canDeload && (
+                <button type="button" className="chip" aria-pressed={isEasy} onClick={() => run(setDeload(store, training, session, !isEasy))}>
+                  {isEasy ? <CheckIcon size={18} weight={2.6} /> : <MoonIcon size={18} />}
+                  Deload day
+                </button>
+              )}
+              {canSkipDay && (
+                <button type="button" className="chip" onClick={() => change(skipAll)}>
+                  <SkipIcon size={18} />
+                  Skip day
+                </button>
+              )}
+            </div>
+          )}
+          {skipped && !editing && (
+            <div role="status" className="row skipped-note">
+              <SkipIcon size={20} />
+              <b>Day skipped</b>
+              <button type="button" className="chip" onClick={() => change(bringAllBack)}>
+                Bring it back
+              </button>
+            </div>
+          )}
+          {problem && (
+            <p className="warn" role="alert">
+              This phone could not store it. Try again.
+            </p>
+          )}
+          {!editing && !skipped && <LightNote training={training} session={session} />}
+          {isFuture && !editing && !skipped && <DoToday day={day} today={today} training={training} />}
+          {editing ? <EditEntries workout={workout} training={training} /> : (
+            <Entries
+              session={session}
+              training={training}
+              canLog={!isFuture}
+              // A day that is skipped as a whole comes back as a whole.
+              onSkip={canSkip && !skipped ? (entry) => change((latest) => (entry.skipped ? bringBack : skipEntry)(latest, entry.id)) : null}
+            />
+          )}
           <ScreenLink to={routeTo('/swap', { day })} className="row link-row add-row">
             <PlusIcon size={22} />
             <span>
@@ -101,7 +162,10 @@ function Header({ day, today, plan, estimated }: { day: Day; today: Day; plan: P
       <div>
         <h1>{weekday}</h1>
         <label className="date-pick">
-          <span aria-hidden="true">{[date.join(' ') + year, ...details].join(', ')}</span>
+          <span aria-hidden="true">
+            {[date.join(' ') + year, ...details].join(', ')}
+            <ChevronIcon size={16} weight={2.4} />
+          </span>
           <input
             type="date"
             aria-label="Go to a day"
@@ -124,7 +188,15 @@ function Header({ day, today, plan, estimated }: { day: Day; today: Day; plan: P
   );
 }
 
-function Entries({ session, training, canLog }: { session: Session; training: Training; canLog: boolean }) {
+type EntriesProps = {
+  session: Session;
+  training: Training;
+  canLog: boolean;
+  /** Skips an exercise, or brings it back. Null when this list only looks back. */
+  onSkip: ((entry: Entry) => void) | null;
+};
+
+function Entries({ session, training, canLog, onSkip }: EntriesProps) {
   const next = canLog && !session.finished && !session.estimated ? nextEntry(session) : null;
   return (
     <ul className="entries-list">
@@ -152,6 +224,12 @@ function Entries({ session, training, canLog }: { session: Session; training: Tr
             >
               {content}
             </ScreenLink>
+            {onSkip && !entry.unsure && entry.sets.length === 0 && !entry.closed && (
+              <button type="button" className="skip" aria-label={`${entry.skipped ? 'Bring back' : 'Skip'} ${exercise.name}`} onClick={() => onSkip(entry)}>
+                {entry.skipped ? <UndoIcon size={20} /> : <SkipIcon size={20} />}
+                {entry === next && 'Skip this one'}
+              </button>
+            )}
           </li>
         );
       })}
@@ -159,54 +237,38 @@ function Entries({ session, training, canLog }: { session: Session; training: Tr
   );
 }
 
-/** Which parts of this workout are light, and the way to change that. */
-function LightNote({ day, today, training, session }: DayProps & { session: Session }) {
+/** What is different on a deload day, or which parts of this workout are light. */
+function LightNote({ training, session }: { training: Training; session: Session }) {
   const parts = AREA_ORDER.filter((area) =>
     session.entries.some((entry) => entry.light && areaOf(training.exercises.get(entry.exercise) ?? {}) === area),
   );
   if (parts.length === 0) return null;
-  const all = session.entries.every((entry) => entry.light);
-  const text = (
-    <>
-      <MoonIcon size={20} />
-      <span>
-        <b>{all ? 'Light day' : `Light for ${listText(parts.map((area) => AREAS[area])).toLowerCase()}`}</b>
-        <small>Same weights, fewer sets</small>
-      </span>
-    </>
-  );
-  if (day < today) return <div className="row light-note">{text}</div>;
   return (
-    <ScreenLink to="/light" className="row link-row light-note">
-      {text}
-      <ChevronIcon size={20} />
-    </ScreenLink>
+    <p className="light-note" role="status">
+      {!isDeload(session) && <b>Deload for {listText(parts.map((area) => AREAS[area])).toLowerCase()}. </b>}
+      {session.finished ? 'Logged as a deload, so it does not count as a drop' : 'Fewer sets. Go lighter if you like'}
+    </p>
   );
 }
 
-/** Offers a light week when something asks for one. The answer is always the person's. */
-function LightOffer({ today, training }: { today: Day; training: Training }) {
+/** Says when it has been a while. It never changes the workout, and it can be closed. */
+function DeloadReminder({ today, training }: { today: Day; training: Training }) {
   const { store } = useServices();
-  const reasons = useMemo(() => lightReasons({ ...training, today }), [training, today]);
-  if (reasons.length === 0) return null;
-  const areas = reasons.map(({ area }) => area);
-  const later: Light = { from: today, days: WEEK, areas, answer: 'later' };
+  const reminder = useMemo(() => deloadReminder({ ...training, today }), [training, today]);
+  if (!reminder) return null;
+  const { kind, weeks, close } = reminder;
   return (
-    <section className="card light-offer" aria-labelledby="light-offer">
-      <h2 id="light-offer">Time for a light week?</h2>
-      {reasons.map(({ area, text }) => (
-        <p key={area}>
-          <b>{AREAS[area]}</b> {text}
-        </p>
-      ))}
+    <section className="card reminder" data-kind={kind} aria-labelledby="reminder">
+      <MoonIcon size={22} />
       <div>
-        <ScreenLink to={routeTo('/light', { areas: areas.join(',') })} className="button">
-          Choose days
-        </ScreenLink>
-        <button type="button" className="button quiet" onClick={() => void store.save('light', lightId(later), later)}>
-          Not now
-        </button>
+        <h2 id="reminder">{kind === 'plan' ? 'Your plan suggests a deload this week' : `${weeks} weeks without a deload`}</h2>
+        <p>
+          {kind === 'strong' ? 'Time for an easier week, so that you recover.' : kind === 'gentle' ? 'An easier week soon would do you good.' : 'Mark the days on which you want to go easy.'}
+        </p>
       </div>
+      <button type="button" className="icon-button" aria-label="Close the reminder" onClick={() => void store.save('light', lightId(close), close)}>
+        <CloseIcon />
+      </button>
     </section>
   );
 }
@@ -363,15 +425,20 @@ function EntryRow(props: RowProps) {
   const amount = logged || (state === 'skipped' || !entry.goal ? '' : goalText(entry.goal, exercise));
   // Sets with different weights already say so themselves.
   const kg = exercise.measure !== 'weight' || logged.includes('kg') ? undefined : (sets[0]?.kg ?? targetKg(settingOf(training, session, entry, exercise)).kg);
-  const detail = entry.unsure ? 'Not certain, tap to check' : state === 'skipped' ? 'Skipped' : (machine ?? (state === 'done' ? (entry.note ?? '') : ''));
+  const detail = entry.unsure ? 'Not certain, tap to check' : state === 'skipped' ? 'Skipped' : (machine ?? (state === 'done' && session.estimated ? (entry.note ?? '') : ''));
   return (
     <>
       <ExerciseFigure exercise={exercise} level={levelOf(props)} rounds={ROW_ROUNDS} />
       <span>
         <b>{exercise.name}</b>
-        <small className={entry.unsure ? 'warn' : undefined}>
-          {state === 'open' && !entry.unsure ? [machine, lastText(props)].filter(Boolean).join('. ') : detail}
-        </small>
+        {state === 'open' && !entry.unsure ? (
+          <>
+            <small>{lastText(props)}</small>
+            {machine && <small>{machine}</small>}
+          </>
+        ) : (
+          <small className={entry.unsure ? 'warn' : undefined}>{detail}</small>
+        )}
       </span>
       <span className="entry-amount">
         {kg !== undefined && <b>{formatNumber(kg)} kg</b>}

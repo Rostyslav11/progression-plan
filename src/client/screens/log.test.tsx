@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { localDay } from '@/shared/dates';
 import type { Session } from '@/shared/records';
 import { here, renderTrained } from '@/test/render';
+import { navigate } from '../router';
 import type { Store } from '../store';
 import { LogScreen } from './log';
 
@@ -234,7 +235,7 @@ describe('below the sets', () => {
 
   it('says which muscles it is for', async () => {
     await open('planche-hold');
-    expect(screen.getByRole('heading', { name: 'Planche hold' }).nextSibling?.textContent).toBe('Front delts');
+    expect(screen.getByRole('heading', { name: 'Planche hold' }).nextSibling?.textContent).toBe('1 of 4 · Front delts');
     expect(screen.getByRole('region', { name: 'Muscles' })).toBeTruthy();
   });
 
@@ -286,4 +287,31 @@ describe('an old line that was hard to read', () => {
 it('says so when the exercise is not in the workout', async () => {
   await open('nothing');
   expect(screen.getByRole('heading', { name: 'Not here any more' })).toBeTruthy();
+});
+
+describe('skipping from the log screen', () => {
+  it('goes back to the list, and brings it back when opened again', async () => {
+    const { store } = await open('bench-press');
+    await tap('Skip today');
+    await waitFor(() => expect(here()).toBe(`/?day=${today}`));
+    const entry = () => store.get('session', today)?.entries.find((item) => item.exercise === 'bench-press');
+    expect(entry()?.skipped).toBe(true);
+    act(() => navigate(`/log?day=${today}&entry=bench-press`));
+    expect(await screen.findByText('Skipped')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Save set/ })).toBeNull();
+    await tap('Bring it back');
+    expect(await screen.findByRole('button', { name: 'Save set 1' })).toBeTruthy();
+    expect(entry()?.skipped).toBeUndefined();
+  });
+
+  it('is gone after the first set, and says so when it cannot be stored', async () => {
+    const { store } = await open('bench-press');
+    const update = vi.spyOn(store, 'update').mockRejectedValueOnce(new Error('full'));
+    await tap('Skip today');
+    expect((await screen.findByRole('alert')).textContent).toContain('could not store it');
+    update.mockRestore();
+    await tap('Save set 1');
+    await screen.findByRole('button', { name: 'Save set 2' });
+    expect(screen.queryByRole('button', { name: 'Skip today' })).toBeNull();
+  });
 });

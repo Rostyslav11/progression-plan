@@ -65,7 +65,7 @@ export function PlanWeeks({ weeks, exercise, shown, now }: WeeksProps) {
           <span>
             Week {week}
             {week === now && ', now'}
-            {light && ', light'}
+            {light && ', deload if you want'}
           </span>
           <b>{goalText(goal, exercise)}</b>
         </li>

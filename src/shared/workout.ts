@@ -101,6 +101,17 @@ export function nextEntry(session: Session, after?: string): Entry | null {
 
 export const hasSets = (session: Session): boolean => session.entries.some((entry) => entry.sets.length > 0);
 
+/** The whole workout was passed over: every exercise skipped, and no set done. */
+export const isSkipped = (session: Session): boolean =>
+  session.entries.length > 0 && !hasSets(session) && session.entries.every((entry) => entry.skipped);
+
+/** Everything that was done was light, or everything there is to do. */
+export function isDeload(session: Session): boolean {
+  const done = session.entries.filter((entry) => entry.sets.length > 0);
+  const counted = done.length > 0 ? done : session.entries;
+  return counted.length > 0 && counted.every((entry) => entry.light);
+}
+
 // ------------------------------------------------------------------ changes, each giving a new session
 
 /** Optional marks are taken off by leaving them out, because the schema only knows `true`. */
@@ -130,6 +141,10 @@ export const skipEntry = (session: Session, id: string): Session => change(sessi
 
 export const bringBack = (session: Session, id: string): Session =>
   change(session, id, (entry) => without(entry, 'skipped', 'closed'));
+
+export const skipAll = (session: Session): Session => session.entries.reduce((all, { id }) => skipEntry(all, id), session);
+
+export const bringAllBack = (session: Session): Session => session.entries.reduce((all, { id }) => bringBack(all, id), session);
 
 export const setMachine = (session: Session, id: string, machine: string): Session =>
   change(session, id, (entry) => ({ ...entry, machine }));
@@ -186,6 +201,7 @@ export function swapExercise(session: Session, id: string, from: Exercise | unde
       goal: goalAfterSwap(entry.goal, from, to),
       sets: [],
       ...(machine && { machine }),
+      ...(entry.light && { light: true as const }),
     };
     return entry.sets.length > 0 ? [{ ...entry, closed: true }, fresh] : [fresh];
   });

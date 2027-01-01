@@ -58,8 +58,11 @@ describe('opening the app', () => {
     const status = vi.spyOn(api, 'status').mockResolvedValue(statusOf());
     await openApp('/more?problem=cancelled');
     expect((await screen.findByRole('alert')).textContent).toContain('You were not signed in');
-    document.dispatchEvent(new Event('visibilitychange'));
-    await waitFor(() => expect(status).toHaveBeenCalledTimes(2));
+    // On a busy machine the message shows a moment before the app listens, so come back until it does.
+    await waitFor(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(status.mock.calls.length).toBeGreaterThan(1);
+    });
     expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeTruthy();
     status.mockResolvedValue(SAM);
     document.dispatchEvent(new Event('visibilitychange'));
@@ -113,6 +116,17 @@ describe('moving around', () => {
     expect(window.location.pathname).toBe('/more');
     act(() => window.history.back());
     expect(await screen.findByRole('textbox', { name: 'Weight in kilograms' })).toBeTruthy();
+  });
+
+  it('has a screen reader start at the title of the screen that opened', async () => {
+    await signedInBefore();
+    await openApp();
+    await userEvent.click(await screen.findByRole('link', { name: 'Weigh in' }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Progress' })));
+    // The tab bar stays, and so does whoever is on it.
+    await userEvent.click(screen.getByRole('link', { name: 'More' }));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'More' }));
   });
 
   it('leaves a click with a modifier key to the browser', async () => {

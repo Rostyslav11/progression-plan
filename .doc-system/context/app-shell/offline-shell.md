@@ -14,6 +14,7 @@ The app has to open in a gym with no signal. So every screen is **the same stati
 - `src/client/router.ts` switches screens with `history.pushState`. Never use `next/link` between screens: it asks the server. Build addresses with `routeTo`. What a screen is about goes in the query, as in `/log?day=…&entry=…`, and the stored page opens with any query.
 - Only the three main screens and the parts of Progress show the tab bar (`hasTabs`). The others are steps of a task with a way back (`ScreenHead`). Moving on to the next step replaces the address, so "back" leads out of the task.
 - Data never comes with the page. It comes from the phone's own database, see [sync](../data-sync/sync.md).
+- After a new screen opened, `readFromTop` in `app.tsx` moves the focus to its title, so a screen reader starts there. A control that is still on screen, such as a tab, keeps the focus.
 
 ## What opens first
 

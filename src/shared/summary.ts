@@ -44,7 +44,7 @@ export function summarize(
     const lastBest = last && bestOf(last.sets, exercise, bodyKgOn(last.session.day, weights));
     const lastText = lastBest ? setText(lastBest.set, exercise) : was;
     if (lastBest && score > lastBest.score * 1.0001) return [{ ...result, verdict: 'up', note: `Last time ${lastText}` }];
-    if (entry.light) return [{ ...result, verdict: 'same', note: `Light day, last time ${lastText}` }];
+    if (entry.light) return [{ ...result, verdict: 'same', note: `Deload, last time ${lastText}` }];
     if (lastBest && score < lastBest.score * 0.9999) return [{ ...result, verdict: 'down', note: `Last time ${lastText}` }];
     return [{ ...result, verdict: 'same', note: `Same as last time, record ${was}` }];
   });

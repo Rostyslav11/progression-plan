@@ -3,7 +3,7 @@ import { sevenDayAverage, weeklyChange } from './bodyweight';
 import { addDays, type Day } from './dates';
 import type { History } from './history';
 import { LEVEL_ORDER, LEVELS } from './levels';
-import { goalsOn, lastDayOf } from './light';
+import { fullWeek, goalsOn, lastDayOf } from './light';
 import { MUSCLES } from './muscles';
 import { ACTIVE_DAYS, bestPoint, overview, seriesOf, type Point, type Standing } from './progress';
 import { goalsMove, isLightWeek, moveUps, weekGoals, type WeekGoal } from './progression';
@@ -13,7 +13,7 @@ import { defaultGoal } from './target';
 import { counted, formatNumber } from './text';
 import { muscleSets, plannedMuscleSets, type MuscleSets } from './volume';
 import { fullSetText, goalText, shapeText } from './words';
-import { goalInWeek, planWeek, usualMachine, weekAround, WEEKDAYS, weekdayOf } from './workout';
+import { goalInWeek, planWeek, isDeload, isSkipped, usualMachine, weekAround, WEEKDAYS, weekdayOf } from './workout';
 
 /** All the training as plain text, for Claude or anyone else who should give advice on it. */
 
@@ -74,9 +74,10 @@ export function reportText(data: ReportData, options: ReportOptions): string {
 }
 
 function head({ today }: ReportData, from: Day, shown: readonly Session[]): string[] {
+  const skipped = shown.filter(isSkipped).length;
   return [
     '# Training report',
-    `Made on ${withDay(today)} from a training log. Workouts from ${from} to ${today}: ${shown.length}, the newest first.`,
+    `Made on ${withDay(today)} from a training log. Workouts from ${from} to ${today}: ${shown.length - skipped}${skipped > 0 ? ` and ${skipped} skipped` : ''}, the newest first.`,
     `The last line is "${LAST_LINE}". If it is missing, the text was cut off and the oldest workouts are not in it.`,
   ];
 }
@@ -94,7 +95,7 @@ function howToRead({ bands, exercises, sessions }: ReportData, { notes }: Report
       ? [`- Bands from light to strong: ${bands.map((band) => flat(band.name) + (band.kg ? ` (${n(band.kg)} kg)` : '')).join(', ')}. A lighter band is harder.`]
       : []),
     '- Exercises are listed in the order they were done. Work for the same muscles earlier in a workout makes the later exercise weaker.',
-    '- "Light" means fewer sets on purpose, to recover. It is not a drop.',
+    '- "Deload" means fewer sets on purpose, sometimes with less weight, to recover. It is not a drop.',
     ...(sessions.some((session) => session.estimated) ? ['- "about" before a date means the date is a guess. The order of those workouts is right, the number of weeks may not be.'] : []),
     ...(sessions.some((session) => session.entries.some((entry) => entry.unsure))
       ? ['- "Not certain" is a line of an old log that may be wrong or a copy of the time before. It counts nowhere in this report.']
@@ -133,20 +134,20 @@ function planPart({ plan, exercises, answers, today }: ReportData, from: Day): s
   const changes = (plan.changes ?? []).filter((item) => item.day >= from);
   return [
     '## The plan',
-    `${flat(plan.name)}, started ${plan.start}, now week ${week} of ${plan.weeks}${lightWeeks.length > 0 ? `. Light weeks, with fewer sets: ${lightWeeks.join(', ')}` : ''}. Below is what this week asks for.`,
+    `${flat(plan.name)}, started ${plan.start}, now week ${week} of ${plan.weeks}${lightWeeks.length > 0 ? `. The plan suggests a deload in week ${lightWeeks.join(', ')}, and it is only one when chosen` : ''}. Below is what this week asks for in full.`,
     ...days.map((day) => {
       const items = day.items.flatMap((item) => {
         const exercise = exercises.get(item.exercise);
         if (!exercise) return [];
         const weeks = allWeeks.map((other) => ({ week: other, goal: goalInWeek(item, other), light: lightWeeks.includes(other) }));
-        const goal = goalText(goalInWeek(item, week), exercise) + byWeek(weeks, exercise) + skillPart(item);
+        const goal = goalText(goalInWeek(item, fullWeek(plan, week)), exercise) + byWeek(weeks, exercise) + skillPart(item);
         return [`- ${flat(exercise.name)}: ${goal}${item.note ? `. ${flat(item.note)}` : ''}`];
       });
       return [`${WEEKDAYS[day.weekday]}, ${flat(day.title)}${items.length > 0 ? ':' : '.'}`, ...items].join('\n');
     }),
     ...(chosen.length > 0
       ? [
-          `Light days chosen: ${chosen
+          `Deload days chosen: ${chosen
             .map((item) => `${item.from} to ${lastDayOf(item)} (${AREA_ORDER.filter((area) => item.areas.includes(area)).map((area) => AREAS[area].toLowerCase()).join(', ')})`)
             .join('; ')}.`,
         ]
@@ -164,7 +165,7 @@ function nextOf(data: ReportData, { exercise }: Standing): string {
   const full = past.filter((item) => !item.entry.light);
   const last = past[0]!;
   const weeks = plan ? weekGoals(plan, weekdayOf(last.session.day), exercise.id) : [];
-  const goal = weeks.find((item) => item.week === (plan && planWeek(plan, today)))?.goal ?? last.entry.goal ?? defaultGoal(exercise);
+  const goal = weeks.find((item) => item.week === (plan && fullWeek(plan, planWeek(plan, today) ?? 1)))?.goal ?? last.entry.goal ?? defaultGoal(exercise);
   const machine = usualMachine(history, exercise.id);
   const entry: Entry = { id: exercise.id, exercise: exercise.id, sets: [], goal, ...(machine && { machine }) };
   const setting = { exercise, entry, past: full.length > 0 ? full : past, day: addDays(today, 1), gym: last.session.gym, weights, bands };
@@ -293,7 +294,7 @@ function entryLine(entry: Entry, { exercises, bands, machines }: ReportData, not
   if (entry.sets.length === 0) return `- ${name}: not done`;
   const machine = entry.machine && machines.find((item) => item.id === entry.machine)?.name;
   const goal = entry.goal && goalText(entry.goal, exercise);
-  const extra = [goal && `goal ${goal}`, entry.light && 'light', machine && flat(machine)].filter(Boolean);
+  const extra = [goal && `goal ${goal}`, entry.light && 'deload', machine && flat(machine)].filter(Boolean);
   return `- ${name}: ${allSetsText(entry.sets, exercise, bands, notes)}${extra.length > 0 ? ` [${extra.join(', ')}]` : ''}${notes && entry.note ? `. ${flat(entry.note)}` : ''}`;
 }
 
@@ -305,12 +306,13 @@ function workoutPart(data: ReportData, { notes }: ReportOptions, shown: readonly
     const facts = [
       `${session.estimated ? 'about ' : ''}${withDay(session.day)}`,
       flat(session.title),
+      isSkipped(session) ? 'skipped' : isDeload(session) && 'deload',
       session.gym && `gym: ${session.gym}`,
       sore.length > 0 && `pain: ${sore.join(', ')}`,
     ].filter(Boolean);
     return [
       `### ${facts.join(', ')}`,
-      ...session.entries.map((entry) => entryLine(entry, data, notes)),
+      ...(isSkipped(session) ? [] : session.entries.map((entry) => entryLine(entry, data, notes))),
       ...(notes && session.note ? [`Note: ${flat(session.note)}`] : []),
     ].join('\n');
   });

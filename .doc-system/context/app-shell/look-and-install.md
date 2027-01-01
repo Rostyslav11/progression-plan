@@ -25,7 +25,14 @@ The idea is a steel bar. In charts the goal is the bar. On the logging screen th
 
 ## Touch rules
 
-Targets are at least 44px, main buttons 60px. Inputs are 16px or larger, or iPhone zooms in. Hover styles sit behind `(hover: hover)`. Zooming is never switched off.
+Targets are at least 44px, main buttons 60px. Inputs are 16px or larger, or iPhone zooms in. Hover styles sit behind `(hover: hover)`. Zooming is never switched off. Text is 13px at the least.
+
+## Buttons and rows
+
+- `.button` is the one main step of a screen, `.button.quiet` the other big one. `.text-button` and `.chip` are for everything smaller: always a filled shape, never underlined text. On a card they take the next lighter ground.
+- An action that matters gets words. An icon alone is only for Back and for things that have a second, written way in.
+- Buttons shrink a little under the finger, rows only dim. Both are in `globals.css`, so a new button needs nothing of its own.
+- `.group` puts rows that belong together on one card, as on More. Somebody who opened the app from its icon is not shown how to install it.
 
 ## Related Documentation
 

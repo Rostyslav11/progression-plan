@@ -3,7 +3,7 @@ import { routeTo } from '@/shared/paths';
 import type { Pain } from '@/shared/records';
 import { nextSteps, summarize, type Result, type Verdict } from '@/shared/summary';
 import { setText, shapeText } from '@/shared/words';
-import { nextEntry } from '@/shared/workout';
+import { isDeload, nextEntry } from '@/shared/workout';
 import { navigate } from '../router';
 import { useDay, useTraining, useWorkout } from '../training';
 import { DownIcon, EqualIcon, PlusIcon, UpIcon } from '../ui/icons';
@@ -15,6 +15,8 @@ const JOINTS = [
   { key: 'wrists', label: 'Wrists' },
   { key: 'shoulders', label: 'Shoulders' },
 ] as const;
+
+const PAIN = ['None', 'Mild', 'Bad', 'Stop'] as const;
 
 const NO_PAIN: Pain = { elbows: 0, wrists: 0, shoulders: 0 };
 const ICONS: Record<Verdict, typeof UpIcon> = { record: UpIcon, up: UpIcon, same: EqualIcon, down: DownIcon, first: PlusIcon };
@@ -59,7 +61,7 @@ export function DoneScreen() {
   return (
     <main className="screen tall">
       <ScreenHead title={session.finished ? 'How it went' : 'Workout summary'} fallback={home} />
-      <p className="soft">{formatLong(day)}</p>
+      <p className="soft">{formatLong(day)}{isDeload(session) && ', deload'}</p>
       {results.length === 0 && <p>No sets logged yet.</p>}
       {results.length > 0 && (
         <section aria-label="Results" className="over-under">
@@ -82,19 +84,19 @@ export function DoneScreen() {
           {JOINTS.map(({ key, label }) => (
             <div key={key} role="group" aria-label={label} className="pain">
               <span>{label}</span>
-              {[0, 1, 2, 3].map((value) => (
+              {PAIN.map((word, value) => (
+
                 <button
                   key={value}
                   type="button"
                   aria-pressed={pain[key] === value}
                   onClick={() => void update((current) => ({ ...current, pain: { ...(current.pain ?? NO_PAIN), [key]: value } }))}
                 >
-                  {value}
+                  {word}
                 </button>
               ))}
             </div>
           ))}
-          <p className="note soft">0 is none, 3 is stop.</p>
         </section>
       )}
       <button

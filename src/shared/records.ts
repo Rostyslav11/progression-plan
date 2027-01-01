@@ -165,7 +165,7 @@ export const RECORD_SCHEMAS = {
     from: day,
     days: z.number().int().min(1).max(28),
     areas: z.array(z.enum(Object.keys(AREAS) as [Area, ...Area[]])).min(1).max(3),
-    /** `light` makes the days easy, `usual` trains a light week of the plan like any other, `later` puts a suggestion off. */
+    /** `light` makes the days easy, `usual` keeps one of them full, `later` closes the reminder. */
     answer: z.enum(['light', 'usual', 'later']),
   }),
   /** One training day. The id of a day logged in the app is the day itself. */

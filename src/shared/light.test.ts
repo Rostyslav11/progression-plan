@@ -3,7 +3,7 @@ import { areaOf } from './areas';
 import { addDays, type Day } from './dates';
 import { buildHistory } from './history';
 import { easier } from './levels';
-import { goalsOn, lighter, lightId, lightOn, lightReasons, plannedLightWeek, refit, setsBetween } from './light';
+import { deloadOf, deloadReminder, fullDayOf, goalsOn, lighter, lightId, lightOn, plannedLightWeek, refit, remark, setsBetween } from './light';
 import type { Entry, Exercise, Light, LoggedSet, Plan, Session } from './records';
 import { newSession, planDayOn } from './workout';
 
@@ -68,11 +68,16 @@ describe('a light day', () => {
     expect(lighter({ sets: 0, from: 0, to: 0, minutes: 9, kg: 20 }, BENCH, new Map())).toEqual({ sets: 0, from: 0, to: 0, minutes: 5, kg: 20 });
   });
 
-  it('leaves the week that the plan keeps light as it is, unless it is to be trained in full', () => {
-    expect(goals(WEEK_4)['hold']).toMatchObject({ goal: { sets: 2 }, light: true });
+  it('never comes from the plan alone: its light week is a full one until it is chosen', () => {
+    expect(goals(WEEK_4)['hold']).toMatchObject({ goal: { sets: 5 }, light: false });
+    // Chosen, it has the numbers of the plan, not half of them.
     expect(goals(WEEK_4, [light(WEEK_4, { areas: ['skills'] })])['hold']).toMatchObject({ goal: { sets: 2 }, light: true });
-    expect(goals(WEEK_4, [light(WEEK_4, { areas: ['skills'], answer: 'usual' })])['hold']).toMatchObject({ goal: { sets: 5 }, light: false });
-    expect(lightOn(PLAN, [light(WEEK_4, { areas: ['skills'], answer: 'usual' })], WEEK_4)).toEqual(['legs', 'upper']);
+  });
+
+  it('can be a full one in the middle of a light week', () => {
+    const answers = [light(MONDAY, { areas: ['legs', 'upper', 'skills'] }), fullDayOf(addDays(MONDAY, 3))];
+    expect(lightOn(PLAN, answers, MONDAY)).toEqual(['legs', 'upper', 'skills']);
+    expect(lightOn(PLAN, answers, addDays(MONDAY, 3))).toEqual([]);
   });
 
   it('knows no light days without a plan or for an exercise that is gone', () => {
@@ -110,6 +115,16 @@ describe('a workout that is already on the phone', () => {
     expect(refit(easy, known()).entries[0]).toEqual({ id: 'leg-press', exercise: 'leg-press', sets: [], goal: { sets: 2, from: 5, to: 8 } });
   });
 
+  it('can be marked as a whole, with what was logged, skipped or finished', () => {
+    const [hold, ...rest] = start().entries;
+    const over: Session = { ...start(), finished: true, entries: [{ ...hold!, sets: [{ seconds: 6 }] }, ...rest.map((entry) => ({ ...entry, skipped: true as const }))] };
+    const easy = remark(over, known([deloadOf(MONDAY)]));
+    expect(easy.entries[0]).toEqual({ ...over.entries[0], light: true });
+    expect(easy.entries.every((entry) => entry.light)).toBe(true);
+    expect(entryOf(easy, 'squat')).toMatchObject({ goal: { sets: 2 }, skipped: true });
+    expect(remark(easy, known())).toEqual(over);
+  });
+
   it('leaves a finished one alone', () => {
     const over = { ...start(), finished: true as const };
     expect(refit(over, known([light(MONDAY)]))).toBe(over);
@@ -131,64 +146,57 @@ describe('what it comes to', () => {
   });
 });
 
-describe('when to offer one', () => {
-  const ask = (sessions: Session[], today: Day, answers: Light[] = [], plan: Plan | null = null) =>
-    lightReasons({ ...known(answers, sessions, plan), sessions, weights: [], today });
+describe('the reminder', () => {
   const day = (index: number) => addDays(MONDAY, index);
-  const NO_PAIN = { elbows: 0, wrists: 0, shoulders: 0 };
+  const squats = (index: number, more: Partial<Entry> = {}) => session(day(index), [done('squat', [{ kg: 50, reps: 5 }], more)]);
+  /** One letter a week, two workouts each: full, deload, one of the two a deload, or none. */
+  const weeks = (pattern: string) =>
+    [...pattern].flatMap((kind, index) => {
+      const easy = { light: true as const };
+      if (kind === '-') return [];
+      return [squats(index * 7, kind === 'f' ? {} : easy), squats(index * 7 + 3, kind === 'd' ? easy : {}), ...(kind === '1' ? [squats(index * 7 + 4)] : [])];
+    });
+  const ask = (sessions: Session[], today: Day, answers: Light[] = [], plan: Plan | null = null) => deloadReminder({ plan, answers, sessions, today });
+  const kind = (...args: Parameters<typeof ask>) => ask(...args)?.kind ?? null;
 
-  /** A best day, then two bad ones in a row. */
-  const falling = (exercise: string) => [100, 100, 80, 80].map((kg, index) => session(day(index * 3), [done(exercise, [{ kg, reps: 5 }])], { id: `${exercise}-${index}` }));
-
-  it('does when two exercises for the same part go down', () => {
-    const both = [...falling('squat'), ...falling('leg-press')];
-    expect(ask(both, day(10))).toEqual([{ area: 'legs', text: expect.stringMatching(/^(Leg press and Squat|Squat and Leg press) went down$/) }]);
-    expect(ask(falling('squat'), day(10))).toEqual([]);
-    expect(ask([...falling('squat'), ...falling('bench')], day(10))).toEqual([]);
+  it('is gentle after four weeks and strong after six', () => {
+    expect(ask(weeks('fff'), day(21))).toBeNull();
+    expect(ask(weeks('ffff'), day(28))).toMatchObject({ kind: 'gentle', weeks: 4 });
+    expect(ask(weeks('fffff'), day(41))).toMatchObject({ kind: 'gentle', weeks: 5 });
+    expect(ask(weeks('ffffff'), day(42))).toMatchObject({ kind: 'strong', weeks: 6 });
   });
 
-  it('does when the same joint hurts in two workouts in a row', () => {
-    const sore = (index: number, elbows: number) => session(day(index), [done('hold', [{ seconds: 5 }])], { pain: { ...NO_PAIN, elbows } });
-    expect(ask([sore(0, 1), sore(2, 2)], day(3))).toEqual([{ area: 'skills', text: 'Elbows hurt in two workouts in a row' }]);
-    expect(ask([sore(0, 1), sore(2, 0)], day(3))).toEqual([]);
-    expect(ask([sore(0, 1), sore(2, 2)], day(30))).toEqual([]);
+  it('counts from the last week that was mostly a deload, or without training', () => {
+    expect(kind(weeks('ffdfff'), day(42))).toBeNull();
+    expect(kind(weeks('ff-fff'), day(42))).toBeNull();
+    // One easy workout of three is not an easy week.
+    expect(kind(weeks('ff1fff'), day(42))).toBe('strong');
   });
 
-  /** Weeks with this many sets of squats, the last one right before `day(7 * weeks.length)`. */
-  const weeks = (sets: number[], more: Partial<Session> = {}) =>
-    sets.map((count, index) => session(day(index * 7), count ? [done('squat', Array.from({ length: count }, () => ({ kg: 50 + index, reps: 5 })))] : [], more));
-
-  it('does after five hard weeks', () => {
-    expect(ask(weeks([6, 6, 6, 6]), day(28))).toEqual([]);
-    expect(ask(weeks([6, 6, 6, 6, 6]), day(35))).toEqual([{ area: 'legs', text: '5 hard weeks in a row' }]);
-    expect(ask(weeks([6, 6, 6, 3, 6, 6]), day(42))).toEqual([]);
-    expect(ask(weeks([6, 6, 6, 6, 6], { estimated: true }), day(35))).toEqual([]);
+  it('goes away with a deload in this week, or one that is chosen', () => {
+    expect(kind([...weeks('ffffff'), squats(42, { light: true })], day(43))).toBeNull();
+    expect(kind(weeks('ffffff'), day(42), [light(day(49))])).toBeNull();
+    expect(kind(weeks('ffffff'), day(42), [light(day(20))])).toBe('strong');
   });
 
-  it('waits when the plan has a light week coming up, or one is chosen or just over', () => {
-    const hard = weeks([6, 6, 6, 6, 6, 6]);
-    const soon: Plan = { ...PLAN, start: day(28) };
-    expect(ask(hard, day(42), [], { ...soon, start: day(49) })).toHaveLength(1);
-    expect(ask(hard, day(42), [], soon)).toEqual([]);
-    expect(ask(hard, day(42), [light(day(44))])).toEqual([]);
-    expect(ask([...falling('squat'), ...falling('leg-press')], day(10), [light(day(6), { days: 2 })])).toEqual([]);
+  it('does not count weeks whose dates are a guess', () => {
+    expect(kind(weeks('ffffff').map((item) => ({ ...item, estimated: true as const })), day(42))).toBeNull();
   });
 
-  it('comes back a week after "Not now"', () => {
-    const hard = weeks([6, 6, 6, 6, 6, 6, 6]);
-    const later = light(day(42), { answer: 'later' });
-    expect(ask(hard, day(48), [later])).toEqual([]);
-    expect(ask(hard, day(49), [later])).toHaveLength(1);
+  it('stays closed: a gentle one until it gets serious, a strong one for a week', () => {
+    const gentle = ask(weeks('ffff'), day(30))!.close;
+    expect(kind(weeks('fffff'), day(41), [gentle])).toBeNull();
+    expect(kind(weeks('ffffff'), day(42), [gentle])).toBe('strong');
+    const strong = ask(weeks('ffffff'), day(44))!.close;
+    expect(kind(weeks('fffffff'), day(50), [strong])).toBeNull();
+    expect(kind(weeks('fffffff'), day(51), [strong])).toBe('strong');
   });
 
-  it('names at most three', () => {
-    const more = ['a', 'b', 'c', 'd'].map((id): Exercise => ({ id, name: id.toUpperCase(), measure: 'weight', muscles: { quads: 1 } }));
-    const all = new Map(more.map((item) => [item.id, item]));
-    const texts = (count: number) => {
-      const sessions = more.slice(0, count).flatMap(({ id }) => falling(id));
-      return lightReasons({ plan: null, answers: [], exercises: all, history: buildHistory(sessions), sessions, weights: [], today: day(10) })[0]!.text;
-    };
-    expect(texts(3)).toMatch(/^[A-C], [A-C] and [A-C] went down$/);
-    expect(texts(4)).toMatch(/^[A-D], [A-D] and 2 more went down$/);
+  it('passes on what the plan suggests, for that week', () => {
+    expect(kind(weeks('fff'), day(21), [], PLAN)).toBe('plan');
+    expect(kind(weeks('ff'), day(14), [], PLAN)).toBeNull();
+    expect(kind(weeks('ffd'), day(21), [], PLAN)).toBeNull();
+    const { close } = ask(weeks('fff'), day(23), [], PLAN)!;
+    expect(close).toMatchObject({ from: day(23), days: 5, answer: 'later' });
   });
 });

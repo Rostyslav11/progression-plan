@@ -8,6 +8,7 @@ import { useToday } from '../services';
 import { useTraining } from '../training';
 import { ChevronIcon, DownIcon, EqualIcon, PlusIcon, UpIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
+import { scrollBehavior } from '../ui/scroll';
 import { ProgressTabs } from '../ui/tabs';
 
 const GROUPS: { title: string; flags: Flag[]; Icon: typeof UpIcon }[] = [
@@ -22,6 +23,7 @@ export function ProgressScreen() {
   const today = useToday();
   const { history, exercises, weights, bands } = useTraining();
   const { now, older } = useMemo(() => overview(history, exercises, weights, today), [history, exercises, weights, today]);
+  const groups = GROUPS.map((group) => ({ ...group, list: group.flags.flatMap((flag) => now.filter((item) => item.flag === flag)) }));
   const isLosingWeight = (weeklyChange([...weights], today) ?? 0) < 0;
 
   return (
@@ -29,10 +31,22 @@ export function ProgressScreen() {
       <h1>Progress</h1>
       <ProgressTabs current="/progress" />
       {now.length + older.length === 0 && <p className="empty">Log an exercise twice, and you see here if it goes up</p>}
-      {GROUPS.map(({ title, flags, Icon }) => {
-        const list = flags.flatMap((flag) => now.filter((item) => item.flag === flag));
+      {now.length > 0 && (
+        <div role="group" aria-label="Summary" className="tally">
+          {groups.map(({ title, list, Icon }) => (
+            <button key={title} type="button" aria-label={`${list.length} ${title}`} disabled={list.length === 0} onClick={() => document.getElementById(title)?.scrollIntoView({ behavior: scrollBehavior() })}>
+              <b>{list.length}</b>
+              <span>
+                <Icon size={14} weight={3} />
+                {title}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {groups.map(({ title, list, Icon }) => {
         return (
-          <div key={title} className="standings">
+          <div key={title} id={title} className="standings">
             {list.length > 0 && (
               <section aria-label={title}>
                 <h2>{title}</h2>

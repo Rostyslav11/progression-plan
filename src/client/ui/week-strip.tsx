@@ -36,6 +36,7 @@ export function WeekStrip({ day, today, training }: { day: Day; today: Day; trai
             replace
             aria-label={`${formatLong(item)}${item === today ? ', today' : ''}${state}`}
             aria-current={item === day ? 'date' : undefined}
+            data-today={item === today}
             data-done={done}
           >
             <span>{formatLong(item).charAt(0)}</span>

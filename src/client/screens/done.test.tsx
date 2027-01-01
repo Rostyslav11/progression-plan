@@ -28,7 +28,7 @@ it('sums up the workout, asks about pain and finishes it', async () => {
   expect(up?.textContent).toContain('Bench pressNew record, was 40 kg × 8');
   expect(down?.textContent).toContain('Front lever raises');
   expect(screen.getByRole('heading', { name: 'Next time' })).toBeTruthy();
-  await userEvent.click(within(screen.getByRole('group', { name: 'Elbows' })).getByRole('button', { name: '2' }));
+  await userEvent.click(within(screen.getByRole('group', { name: 'Elbows' })).getByRole('button', { name: 'Bad' }));
   await waitFor(() => expect(store.get('session', today)?.pain).toEqual({ elbows: 2, wrists: 0, shoulders: 0 }));
   await userEvent.click(screen.getByRole('button', { name: 'Finish without the rest' }));
   await waitFor(() => expect(here()).toBe(`/?day=${today}`));

@@ -115,6 +115,17 @@ describe('moving around', () => {
     expect(await screen.findByRole('textbox', { name: 'Weight in kilograms' })).toBeTruthy();
   });
 
+  it('has a screen reader start at the title of the screen that opened', async () => {
+    await signedInBefore();
+    await openApp();
+    await userEvent.click(await screen.findByRole('link', { name: 'Weigh in' }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Progress' })));
+    // The tab bar stays, and so does whoever is on it.
+    await userEvent.click(screen.getByRole('link', { name: 'More' }));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'More' }));
+  });
+
   it('leaves a click with a modifier key to the browser', async () => {
     await signedInBefore();
     await openApp();

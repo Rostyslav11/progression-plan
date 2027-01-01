@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { addDays, localDay } from '@/shared/dates';
 import type { LoggedSet } from '@/shared/records';
-import { here, renderScreen, renderTrained } from '@/test/render';
+import { here, renderScreen, renderTrained, stubMedia } from '@/test/render';
 import type { Store } from '../store';
 import { ProgressScreen } from './progress';
 
@@ -36,6 +36,20 @@ it('puts what goes up above the bar, and the rest below it', async () => {
   expect(rows('Down')).toEqual(['Leg pressWas 90 kg × 9, 1 week before90 kg × 5']);
   expect(rows('New')).toEqual(['Pull-upsFirst time5 kg × 5', 'Planche hold, tuckFirst time5 s']);
   expect(screen.queryByText(/Your weight is going down/)).toBeNull();
+});
+
+it('sums up how many go where, and a tap goes to them', async () => {
+  const scrolled = vi.fn();
+  Element.prototype.scrollIntoView = function () {
+    scrolled(this.id);
+  };
+  stubMedia();
+  await renderTrained(<ProgressScreen />, '/progress', on(1, { 'bench-press': [{ kg: 42.5, reps: 7 }] }));
+  const summary = within(screen.getByRole('group', { name: 'Summary' }));
+  expect(summary.getByRole('button', { name: '1 Up' })).toBeTruthy();
+  expect(summary.getByRole('button', { name: '0 Down' })).toHaveProperty('disabled', true);
+  await userEvent.click(summary.getByRole('button', { name: '1 Up' }));
+  expect(scrolled).toHaveBeenCalledWith('Up');
 });
 
 it('counts steady as good while the body weight drops', async () => {

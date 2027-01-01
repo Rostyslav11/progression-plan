@@ -13,7 +13,7 @@ it('lists past workouts, newest first, and those with a line to check', async ()
   expect(screen.getByRole('heading', { name: 'March 2025' })).toBeTruthy();
   await userEvent.click(screen.getByRole('button', { name: 'To check' }));
   expect(screen.getAllByRole('link')).toHaveLength(1);
-  expect(screen.getByRole('link', { name: /Push.*a guess.*1 to check/ })).toBeTruthy();
+  expect(screen.getByRole('link', { name: /Push.*About 3 Mar.*1 to check/ })).toBeTruthy();
   expect(screen.getByText(/^1 line needs a look/)).toBeTruthy();
 });
 

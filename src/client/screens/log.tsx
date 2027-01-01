@@ -23,6 +23,7 @@ import { hasProgression, Progression } from '../ui/progression';
 import { RemoveButton } from '../ui/remove-button';
 import { RepBar } from '../ui/rep-bar';
 import { ScreenHead } from '../ui/screen-head';
+import { scrollBehavior } from '../ui/scroll';
 import { SkillPanel } from '../ui/skill-panel';
 
 const NO_SPACE = 'This phone could not store it. Check that it has free space, then try again.';
@@ -125,7 +126,7 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
     <main className="screen log">
       <ScreenHead
         title={exercise.name}
-        detail={targetText(exercise)}
+        detail={[`${session.entries.indexOf(entry) + 1} of ${session.entries.length}`, targetText(exercise)].filter(Boolean).join(' · ')}
         fallback={routeTo('/', { day: session.day })}
         // A skill with levels has its own big figure further down.
         figure={!exercise.levels && <ExerciseFigure exercise={exercise} rounds={3} />}
@@ -160,7 +161,7 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
               {goal.sets > 0 && !set.warmup && `, ${aimText(goal)}`}
             </span>
             {exercise.measure !== 'weight' && editing === null && hasProgression({ training, session, entry, exercise }) && (
-              <button type="button" className="text-button" onClick={() => document.getElementById('progression')?.scrollIntoView({ behavior: 'smooth' })}>
+              <button type="button" className="text-button" onClick={() => document.getElementById('progression')?.scrollIntoView({ behavior: scrollBehavior() })}>
                 Progression
               </button>
             )}
@@ -390,6 +391,7 @@ function SavedSets({ entry, exercise, bands, editing, onEdit }: SavedProps) {
               <b>{set.warmup ? 'Warm-up' : `Set ${hardSets(entry.sets.slice(0, index + 1)).length}`}</b>
               <small>{detail || 'Tap to correct'}</small>
               <b>{setText(set, exercise)}</b>
+              <ChevronIcon size={16} />
             </button>
           </li>
         );

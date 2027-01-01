@@ -3,7 +3,7 @@ name: logging
 description: Logging a workout — session record, Today and LogScreen, set forms (RepBar, SkillPanel, TwoCounters), rest and hold timer, swap, skip, reorder, remove and undo, done screen, pain, old unsure lines
 tags: [training, logging, fullstack]
 scope: fullstack
-last_updated: 31-12-2026
+last_updated: 01-01-2027
 ---
 
 # Logging a workout
@@ -16,6 +16,8 @@ A workout is one `session` record. Its entries are the exercises, each with its 
 
 Edits are small pure functions in `workout.ts` (`addSet`, `skipEntry`, `doLater`, …), given to `store.update`. It runs them one after another on the latest version, so two quick taps cannot lose a set.
 
+Once a set is logged, `WorkoutProgress` under the title says how many exercises are done. Skipped ones do not count against the workout.
+
 ## The logging screen
 
 `src/client/screens/log.tsx`, opened as `/log?day=…&entry=…`. The next set is filled in already (`draftSet`), so a normal set is one tap on "Save set". The form depends on the exercise:
@@ -27,6 +29,7 @@ Edits are small pure functions in `workout.ts` (`addSet`, `skipEntry`, `doLater`
 | `measure: 'hold'` | Seconds, with a timer that gives 5 seconds to get into position |
 | `bent` | `TwoCounters`: straight legs, then bent knees |
 
+- The line under the name says which exercise of the workout it is, and its muscles.
 - Record, last time and target always belong to the level, band and machine on screen.
 - A second tap within 400 ms is the same tap.
 - The rest clock (`src/client/rest.ts`) stores when the rest ends, not how much is left, so it is right after the phone was locked. 90 seconds after skills, 2 minutes after lifts, 3 after pull-ups and dips.
@@ -49,7 +52,7 @@ Edits are small pure functions in `workout.ts` (`addSet`, `skipEntry`, `doLater`
 
 ## After the last set
 
-`/done` puts what went up above the bar and the rest below (`src/shared/summary.ts`), says what comes next time and asks about pain in elbows, wrists and shoulders, 0 to 3. Finishing only sets a flag. The day can still be changed.
+`/done` puts what went up above the bar and the rest below (`src/shared/summary.ts`), says what comes next time and asks about pain in elbows, wrists and shoulders: none, mild, bad or stop, saved as 0 to 3. Finishing only sets a flag. The day can still be changed.
 
 ## Old lines
 

@@ -200,7 +200,7 @@ button:disabled {
   justify-content: center;
   gap: 3px;
   min-height: 52px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 550;
   color: var(--soft);
   text-decoration: none;
@@ -284,16 +284,30 @@ button:disabled {
 }
 
 .text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  align-self: center;
   min-height: 44px;
-  padding: 0;
+  padding: 0 14px;
   border: 0;
-  background: none;
-  font-size: 16px;
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 15px;
   font-weight: 650;
   color: var(--ink);
   text-align: center;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration: none;
+}
+
+/* On a card the quiet button needs the next lighter ground to stand out. */
+:is(.card, .set-card, .undo) .text-button {
+  background: var(--raised);
+}
+
+h1:focus {
+  outline: none;
 }
 
 .round {
@@ -312,8 +326,18 @@ button:disabled {
 .round:not(:disabled):active,
 .choice button:active,
 .link-row:active,
+.text-button:active,
 .tab:active {
   opacity: 0.7;
+}
+
+/* Buttons give way under the finger. Rows only dim: a whole line that shrinks looks broken. */
+:is(.button, .chip, .text-button, .round, .step-button, .icon-button, .next-go) {
+  transition: scale 0.12s ease-out;
+}
+
+:is(.button, .chip, .text-button, .round, .step-button, .icon-button):not(:disabled):active {
+  scale: 0.96;
 }
 
 .round:disabled {
@@ -404,6 +428,21 @@ button:disabled {
 
 .row + .row {
   border-top: 1px solid var(--line);
+}
+
+/* Rows that belong together, on one card. */
+.group {
+  padding: 0 16px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.tag {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 9px;
+  background: var(--card);
+  font-weight: 600;
 }
 
 /* ----------------------------------------------------------- body weight */
@@ -738,9 +777,16 @@ small.warn {
   margin: -8px 0 -10px;
   font-size: 15px;
   color: var(--soft);
-  text-decoration: underline;
-  text-decoration-color: var(--line);
-  text-underline-offset: 5px;
+}
+
+.date-pick span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.date-pick svg {
+  rotate: 90deg;
 }
 
 .date-pick input,
@@ -791,9 +837,13 @@ small.warn {
 }
 
 .week a > span:first-child {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1;
+}
+
+.week a[data-today='true']:not([aria-current]) {
+  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 
 .week b {
@@ -1089,15 +1139,15 @@ button.row {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 54px;
-  padding: 4px 16px;
+  min-height: 56px;
+  padding: 6px 6px 6px 16px;
   border-radius: 14px;
   background: var(--card);
 }
 
 .set-card > span + span {
   display: flex;
-  gap: 18px;
+  gap: 8px;
 }
 
 .set-card .text-button {
@@ -1278,7 +1328,15 @@ button.row {
   font-weight: 700;
 }
 
+/* The whole gap between the two buttons takes a tap, not only the digits. */
+.load-number .fit input {
+  min-width: max(100%, 56px);
+  min-height: 44px;
+  justify-self: center;
+}
+
 .load-number .fit {
+  align-items: center;
   font-size: 24px;
   font-weight: 800;
   letter-spacing: 0;
@@ -1466,6 +1524,16 @@ button.row {
   background: var(--ground);
 }
 
+/* What scrolls under the buttons fades out, so no line is cut through the middle. */
+.log-foot::before {
+  position: absolute;
+  inset: auto 0 100%;
+  height: 32px;
+  background: linear-gradient(transparent, var(--ground));
+  content: '';
+  pointer-events: none;
+}
+
 .log .log-foot {
   margin-top: auto;
 }
@@ -1600,9 +1668,39 @@ button.row {
   gap: 16px;
 }
 
-.list-head .text-button {
-  min-width: 52px;
-  text-align: right;
+.workout-progress {
+  display: grid;
+  gap: 8px;
+  margin-top: -6px;
+  font-size: 15px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-progress div {
+  display: flex;
+  gap: 3px;
+}
+
+.workout-progress i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--raised);
+}
+
+.workout-progress i[data-state='started'] {
+  background: linear-gradient(90deg, var(--ink) 50%, var(--raised) 50%);
+}
+
+.workout-progress i[data-state='done'] {
+  background: var(--ink);
+}
+
+.workout-progress i[data-state='skipped'] {
+  height: 1px;
+  align-self: center;
+  background: var(--soft);
 }
 
 .undo {
@@ -1629,7 +1727,8 @@ button.row {
 
 .undo .text-button {
   grid-column: 1 / -1;
-  text-align: left;
+  justify-self: start;
+  background: var(--ground);
 }
 
 /* The plan */
@@ -2112,10 +2211,9 @@ button.row {
   display: block;
 }
 
-.machine-name[aria-pressed='true'] b {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+.machine-name[aria-pressed='true'] {
+  box-shadow: inset 3px 0 var(--ink);
+  padding-left: 12px;
 }
 
 .machines .chip[aria-pressed='true'] {
@@ -2180,6 +2278,54 @@ button.row {
 }
 
 /* Progress */
+
+/* How many exercises stand where. A tap goes to them. */
+.tally {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tally button {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 10px 4px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.tally button:active {
+  opacity: 0.7;
+}
+
+.tally button:disabled {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--soft);
+}
+
+.tally b {
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 800;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+}
+
+.tally span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.standings {
+  scroll-margin-top: calc(12px + env(safe-area-inset-top, 0px));
+}
 
 .standings:empty {
   display: none;
@@ -2370,7 +2516,7 @@ button.row {
 }
 
 .week-bars small {
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -2558,7 +2704,7 @@ button.row {
 
 .pain {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(4, 48px);
+  grid-template-columns: minmax(0, 1fr) repeat(4, 56px);
   align-items: center;
   gap: 6px;
 }
@@ -2567,14 +2713,19 @@ button.row {
   height: 44px;
   border: 0;
   border-radius: 12px;
+  padding: 0;
   background: var(--raised);
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
 }
 
 .pain button[aria-pressed='true'] {
   background: var(--ink);
   color: var(--ground);
+}
+
+.workouts > li:not([data-first='true']) {
+  border-top: 1px solid var(--line);
 }
 
 .month {

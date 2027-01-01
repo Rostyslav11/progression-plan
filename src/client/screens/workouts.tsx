@@ -33,21 +33,21 @@ export function WorkoutsScreen() {
       {lines > 0 && <Choice label="Show" options={FILTERS} value={filter} onChange={setFilter} />}
       {filter === 'unsure' && lines > 0 && <p>{lines === 1 ? '1 line needs' : `${lines} lines need`} a look. A line counts for your records once you settle it.</p>}
       {shown.length === 0 && <p className="empty">{filter === 'all' ? 'Your workouts will show up here' : 'Nothing left to check'}</p>}
-      <ul className="list">
+      <ul className="list workouts">
         {shown.map((session, index) => {
           const month = monthOf(session);
           const before = shown[index - 1];
           return (
-            <li key={session.id}>
+            <li key={session.id} data-first={!before || monthOf(before) !== month}>
               {(!before || monthOf(before) !== month) && <h2 className="month">{month}</h2>}
               <ScreenLink to={routeTo('/', { day: session.day })} className="row link-row">
                 <span>
                   <b>{session.title}</b>
                   <small>
-                    {[formatShort(session.day) + (session.estimated ? ', a guess' : ''), `${session.entries.filter((entry) => entry.sets.length > 0).length} exercises`].join('. ')}
+                    {[(session.estimated ? 'About ' : '') + formatShort(session.day), `${session.entries.filter((entry) => entry.sets.length > 0).length} exercises`].join(', ')}
                   </small>
                 </span>
-                {unsureIn(session) > 0 && <small className="warn">{unsureIn(session)} to check</small>}
+                {unsureIn(session) > 0 && <small className="warn tag">{unsureIn(session)} to check</small>}
                 <ChevronIcon size={18} />
               </ScreenLink>
             </li>

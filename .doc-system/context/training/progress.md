@@ -3,7 +3,7 @@ name: progress
 description: Progress screens — up, steady, stalled, down and new flags (standingOf, overview), series, tired sets, /progress, /trend chart, /skills now and next, level ladder
 tags: [training, charts, calculations, fullstack]
 scope: fullstack
-last_updated: 31-12-2026
+last_updated: 01-01-2027
 ---
 
 # Progress
@@ -30,6 +30,8 @@ Low means more than 5% under the best, and at least one rep or two seconds. Two 
 
 - **Tired muscles.** An exercise that came after more sets for the same muscles is compared with days that were as tiring (`tired`). If it is only low against fresher days, it stays Steady with "when it came earlier".
 - **More weight than ever.** The one-rep formula favours many reps, so a heavier set with fewer reps does not count as weaker.
+
+Four counts at the top of `/progress` say how many exercises are in each group, and a tap goes to it.
 
 Exercises not done for `ACTIVE_DAYS` move to a closed list at the end.
 

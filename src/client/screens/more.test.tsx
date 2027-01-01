@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderScreen, statusOf, stubMedia } from '@/test/render';
@@ -56,6 +56,26 @@ describe('More', () => {
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(localStorage.getItem('theme')).toBe('light');
     expect(screen.getByRole('button', { name: 'Light' }).getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('finding things', () => {
+  it('puts what belongs together under one title', async () => {
+    await renderScreen(<MoreScreen />);
+    const under = (title: string) =>
+      within(screen.getByRole('heading', { name: title }).closest('section')!)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'));
+    expect(under('Training')).toEqual(['/plan', '/workouts', '/light']);
+    expect(under('Your gym')).toEqual(['/machines', '/bands']);
+    expect(under('Share and keep')).toEqual(['/report', '/data']);
+    expect(screen.getByRole('link', { name: /Add to Home Screen/ })).toBeTruthy();
+  });
+
+  it('does not explain the Home Screen to somebody who opened the app from there', async () => {
+    stubMedia('(display-mode: standalone)');
+    await renderScreen(<MoreScreen />);
+    expect(screen.queryByRole('link', { name: /Add to Home Screen/ })).toBeNull();
   });
 });
 

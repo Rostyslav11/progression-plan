@@ -235,7 +235,7 @@ describe('below the sets', () => {
 
   it('says which muscles it is for', async () => {
     await open('planche-hold');
-    expect(screen.getByRole('heading', { name: 'Planche hold' }).nextSibling?.textContent).toBe('Front delts');
+    expect(screen.getByRole('heading', { name: 'Planche hold' }).nextSibling?.textContent).toBe('1 of 4 · Front delts');
     expect(screen.getByRole('region', { name: 'Muscles' })).toBeTruthy();
   });
 

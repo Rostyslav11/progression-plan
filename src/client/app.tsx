@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { AppPath } from '@/shared/paths';
 import { api, type Status } from './api';
-import { navigate, usePath } from './router';
+import { navigate, onMoved, usePath } from './router';
 import { BandsScreen } from './screens/bands';
 import { DataScreen } from './screens/data';
 import { DoneScreen } from './screens/done';
@@ -136,6 +136,17 @@ const SCREENS: Record<Exclude<AppPath, '/install'>, () => ReactNode> = {
   '/report': ReportScreen,
 };
 
+/**
+ * After a new screen opened, screen readers start at its title. The link that was tapped is gone by
+ * then, and they would stay where it was. A control that is still there keeps its place.
+ */
+function readFromTop() {
+  if (document.activeElement !== document.body) return;
+  const title = document.querySelector<HTMLElement>('main h1');
+  title?.setAttribute('tabindex', '-1');
+  title?.focus({ preventScroll: true });
+}
+
 function Opened({ services }: { services: Services }) {
   const path = usePath();
   const Screen = SCREENS[path === '/install' ? '/' : path];
@@ -147,6 +158,8 @@ function Opened({ services }: { services: Services }) {
     // Asks the browser not to clear the phone's copy when space runs low.
     void navigator.storage?.persist?.();
   }, []);
+
+  useEffect(() => onMoved(() => requestAnimationFrame(readFromTop)), []);
 
   return (
     <>

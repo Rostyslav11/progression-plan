@@ -46,6 +46,7 @@ import { CheckIcon, ChevronIcon, CloseIcon, FileIcon, MoonIcon, PhoneIcon, PlusI
 import { ScreenLink } from '../ui/link';
 import { SortList } from '../ui/sort-list';
 import { WeekStrip } from '../ui/week-strip';
+import { WorkoutProgress } from '../ui/workout-progress';
 
 export function TodayScreen() {
   const { store } = useServices();
@@ -88,6 +89,7 @@ export function TodayScreen() {
               {editing ? 'Done' : 'Edit'}
             </button>
           </div>
+          {hasSets(session) && !session.estimated && !session.finished && !editing && <WorkoutProgress session={session} />}
           {(canDeload || canSkipDay) && (
             <div className="day-actions">
               {canDeload && (
@@ -160,7 +162,10 @@ function Header({ day, today, plan, estimated }: { day: Day; today: Day; plan: P
       <div>
         <h1>{weekday}</h1>
         <label className="date-pick">
-          <span aria-hidden="true">{[date.join(' ') + year, ...details].join(', ')}</span>
+          <span aria-hidden="true">
+            {[date.join(' ') + year, ...details].join(', ')}
+            <ChevronIcon size={16} weight={2.4} />
+          </span>
           <input
             type="date"
             aria-label="Go to a day"
@@ -420,15 +425,20 @@ function EntryRow(props: RowProps) {
   const amount = logged || (state === 'skipped' || !entry.goal ? '' : goalText(entry.goal, exercise));
   // Sets with different weights already say so themselves.
   const kg = exercise.measure !== 'weight' || logged.includes('kg') ? undefined : (sets[0]?.kg ?? targetKg(settingOf(training, session, entry, exercise)).kg);
-  const detail = entry.unsure ? 'Not certain, tap to check' : state === 'skipped' ? 'Skipped' : (machine ?? (state === 'done' ? (entry.note ?? '') : ''));
+  const detail = entry.unsure ? 'Not certain, tap to check' : state === 'skipped' ? 'Skipped' : (machine ?? (state === 'done' && session.estimated ? (entry.note ?? '') : ''));
   return (
     <>
       <ExerciseFigure exercise={exercise} level={levelOf(props)} rounds={ROW_ROUNDS} />
       <span>
         <b>{exercise.name}</b>
-        <small className={entry.unsure ? 'warn' : undefined}>
-          {state === 'open' && !entry.unsure ? [machine, lastText(props)].filter(Boolean).join('. ') : detail}
-        </small>
+        {state === 'open' && !entry.unsure ? (
+          <>
+            <small>{lastText(props)}</small>
+            {machine && <small>{machine}</small>}
+          </>
+        ) : (
+          <small className={entry.unsure ? 'warn' : undefined}>{detail}</small>
+        )}
       </span>
       <span className="entry-amount">
         {kg !== undefined && <b>{formatNumber(kg)} kg</b>}

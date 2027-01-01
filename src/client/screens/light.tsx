@@ -10,6 +10,7 @@ import { useQuery } from '../router';
 import { useServices, useToday } from '../services';
 import { useTraining, type Training } from '../training';
 import { Choice } from '../ui/choice';
+import { CheckIcon } from '../ui/icons';
 import { ScreenHead } from '../ui/screen-head';
 
 const LENGTHS = [
@@ -107,19 +108,24 @@ function NewLight({ training, today, answer }: Props) {
   return (
     <section className="new-light" aria-labelledby="new-light">
       <h2 id="new-light">Plan a deload</h2>
-      <div role="group" aria-label="What" className="choice">
+      <h3>What</h3>
+      <div role="group" aria-label="What" className="light-areas">
         {AREA_ORDER.map((area) => (
           <button
             key={area}
             type="button"
+            className="chip"
             aria-pressed={areas.includes(area)}
             onClick={() => setAreas(areas.includes(area) ? areas.filter((item) => item !== area) : AREA_ORDER.filter((item) => item === area || areas.includes(item)))}
           >
+            {areas.includes(area) && <CheckIcon size={16} weight={2.6} />}
             {AREAS[area]}
           </button>
         ))}
       </div>
+      <h3>How long</h3>
       <Choice label="How long" options={LENGTHS} value={days as '1' | '7'} onChange={setDays} />
+      <h3>From</h3>
       <Choice label="From" options={starts.filter((item, index) => starts.findIndex((other) => other.value === item.value) === index)} value={from} onChange={setFrom} />
       <label className="field">
         Or from another day

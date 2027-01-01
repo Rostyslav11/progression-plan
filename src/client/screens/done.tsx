@@ -16,6 +16,8 @@ const JOINTS = [
   { key: 'shoulders', label: 'Shoulders' },
 ] as const;
 
+const PAIN = ['None', 'Mild', 'Bad', 'Stop'] as const;
+
 const NO_PAIN: Pain = { elbows: 0, wrists: 0, shoulders: 0 };
 const ICONS: Record<Verdict, typeof UpIcon> = { record: UpIcon, up: UpIcon, same: EqualIcon, down: DownIcon, first: PlusIcon };
 const isUp = ({ verdict }: Result) => verdict === 'record' || verdict === 'up';
@@ -82,19 +84,19 @@ export function DoneScreen() {
           {JOINTS.map(({ key, label }) => (
             <div key={key} role="group" aria-label={label} className="pain">
               <span>{label}</span>
-              {[0, 1, 2, 3].map((value) => (
+              {PAIN.map((word, value) => (
+
                 <button
                   key={value}
                   type="button"
                   aria-pressed={pain[key] === value}
                   onClick={() => void update((current) => ({ ...current, pain: { ...(current.pain ?? NO_PAIN), [key]: value } }))}
                 >
-                  {value}
+                  {word}
                 </button>
               ))}
             </div>
           ))}
-          <p className="note soft">0 is none, 3 is stop.</p>
         </section>
       )}
       <button

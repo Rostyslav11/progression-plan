@@ -31,7 +31,7 @@ describe('today', () => {
     expect(next.textContent).toContain('then 1 × 6 s with a band');
     expect(next.textContent).toContain('Start');
     expect(link(/Bench press/).textContent).toBe('Bench pressLast time 8 and 8 at 40 kg42.5 kg2 × 5–8');
-    expect(link(/Leg press/).textContent).toContain('Leg Press. Last time 9 reps');
+    expect(link(/Leg press/).textContent).toContain('Last time 9 repsLeg Press');
     expect(screen.queryByRole('link', { name: 'Finish workout' })).toBeNull();
   });
 
@@ -371,6 +371,8 @@ describe('a deload day', () => {
     await userEvent.click(button('Deload day'));
     await waitFor(() => expect(marked(store, id)).toEqual([true, true, true, true]));
     expect(screen.getByText(/does not count as a drop/)).toBeTruthy();
+    // How far it is only matters while it is running.
+    expect(screen.queryByText(/of 4 done/)).toBeNull();
     expect(link(/, done, deload$/)).toBeTruthy();
     await userEvent.click(button('Deload day'));
     await waitFor(() => expect(marked(store, id)).toEqual([false, false, false, false]));

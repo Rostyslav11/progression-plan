@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, ApiError } from '../api';
+import { useInstalled } from '../install';
 import { forgetLink } from '../report-link';
 import { useServices, useSummary, useSyncState } from '../services';
 import type { StoreSummary } from '../store';
@@ -11,14 +12,31 @@ import type { AppPath } from '@/shared/paths';
 import { BandIcon, ChevronIcon, CloudIcon, DumbbellIcon, FileIcon, ListIcon, MoonIcon, PhoneIcon, SparkIcon, TodayIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
 
-const LINKS: { to: AppPath; title: string; detail: string; Icon: typeof ListIcon }[] = [
-  { to: '/plan', title: 'Your plan', detail: 'Days, exercises, sets and reps', Icon: TodayIcon },
-  { to: '/light', title: 'Deload', detail: 'Fewer sets for a day or a week', Icon: MoonIcon },
-  { to: '/report', title: 'Report for Claude', detail: 'A link with your training, to ask for advice', Icon: SparkIcon },
-  { to: '/workouts', title: 'Past workouts', detail: 'Look back and correct', Icon: ListIcon },
-  { to: '/machines', title: 'Your machines', detail: 'What your gym has, with your settings', Icon: DumbbellIcon },
-  { to: '/bands', title: 'Your bands', detail: 'From light to strong', Icon: BandIcon },
-  { to: '/data', title: 'Your data', detail: 'Load a file or save a copy', Icon: FileIcon },
+type MoreLink = { to: AppPath; title: string; detail: string; Icon: typeof ListIcon };
+
+const GROUPS: { title: string; links: MoreLink[] }[] = [
+  {
+    title: 'Training',
+    links: [
+      { to: '/plan', title: 'Your plan', detail: 'Days, exercises, sets and reps', Icon: TodayIcon },
+      { to: '/workouts', title: 'Past workouts', detail: 'Look back and correct', Icon: ListIcon },
+      { to: '/light', title: 'Deload', detail: 'Fewer sets for a day or a week', Icon: MoonIcon },
+    ],
+  },
+  {
+    title: 'Your gym',
+    links: [
+      { to: '/machines', title: 'Your machines', detail: 'What your gym has, with your settings', Icon: DumbbellIcon },
+      { to: '/bands', title: 'Your bands', detail: 'From light to strong', Icon: BandIcon },
+    ],
+  },
+  {
+    title: 'Share and keep',
+    links: [
+      { to: '/report', title: 'Report for Claude', detail: 'A link with your training, to ask for advice', Icon: SparkIcon },
+      { to: '/data', title: 'Your data', detail: 'Load a file or save a copy', Icon: FileIcon },
+    ],
+  },
 ];
 
 const timeFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -39,6 +57,7 @@ export function MoreScreen() {
   const { store, syncer } = useServices();
   const summary = useSummary();
   const state = useSyncState();
+  const installed = useInstalled();
   const [theme, choose] = useState<Theme>(readTheme);
   const [problem, setProblem] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -64,45 +83,44 @@ export function MoreScreen() {
   return (
     <main className="screen">
       <h1>More</h1>
-      <section className="list">
-        <Account />
-        <div className="row">
-          <CloudIcon />
-          <span role="status">
-            <b>Sync</b>
-            <small>{syncText(summary, state)}</small>
-            {summary.refused > 0 && (
-              <small className="warn">
-                The server did not accept {entriesText(summary.refused)}. {summary.refused === 1 ? 'It is' : 'They are'} still on
-                this phone.
-              </small>
-            )}
-          </span>
-          {state.problem !== 'signed_out' && (
-            <button type="button" className="chip" disabled={state.busy} onClick={() => void syncer.sync()}>
-              Sync now
-            </button>
-          )}
-        </div>
-        {LINKS.map(({ to, title, detail, Icon }) => (
-          <ScreenLink key={to} to={to} className="row link-row">
-            <Icon />
-            <span>
-              <b>{title}</b>
-              <small>{detail}</small>
+      <section aria-label="Account">
+        <div className="group">
+          <Account />
+          <div className="row">
+            <CloudIcon />
+            <span role="status">
+              <b>Sync</b>
+              <small>{syncText(summary, state)}</small>
+              {summary.refused > 0 && (
+                <small className="warn">
+                  The server did not accept {entriesText(summary.refused)}. {summary.refused === 1 ? 'It is' : 'They are'} still on
+                  this phone.
+                </small>
+              )}
             </span>
-            <ChevronIcon size={20} />
-          </ScreenLink>
-        ))}
-        <ScreenLink to="/install" className="row link-row">
-          <PhoneIcon />
-          <span>
-            <b>Add to Home Screen</b>
-            <small>How to get the icon on your iPhone</small>
-          </span>
-          <ChevronIcon size={20} />
-        </ScreenLink>
+            {state.problem !== 'signed_out' && (
+              <button type="button" className="chip" disabled={state.busy} onClick={() => void syncer.sync()}>
+                Sync now
+              </button>
+            )}
+          </div>
+        </div>
       </section>
+      {GROUPS.map(({ title, links }) => (
+        <section key={title}>
+          <h2>{title}</h2>
+          <div className="group">
+            {links.map((link) => (
+              <LinkRow key={link.to} {...link} />
+            ))}
+          </div>
+        </section>
+      ))}
+      {!installed && (
+        <div className="group">
+          <LinkRow to="/install" title="Add to Home Screen" detail="How to get the icon on your iPhone" Icon={PhoneIcon} />
+        </div>
+      )}
       <section>
         <h2>Colours</h2>
         <Choice
@@ -141,5 +159,18 @@ export function MoreScreen() {
         )}
       </section>
     </main>
+  );
+}
+
+function LinkRow({ to, title, detail, Icon }: MoreLink) {
+  return (
+    <ScreenLink to={to} className="row link-row">
+      <Icon />
+      <span>
+        <b>{title}</b>
+        <small>{detail}</small>
+      </span>
+      <ChevronIcon size={20} />
+    </ScreenLink>
   );
 }

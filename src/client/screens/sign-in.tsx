@@ -1,4 +1,4 @@
-import { APP_NAME } from '@/shared/app';
+import { APP_DESCRIPTION, APP_NAME } from '@/shared/app';
 import type { Status } from '../api';
 import { useInstalled } from '../install';
 import { ScreenLink } from '../ui/link';
@@ -54,11 +54,14 @@ export function SignInScreen({ status, onSignedIn, onRetry }: Props) {
         {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed icon, needed offline */}
         <img src="/icons/icon-192.png" alt="" width={84} height={84} />
       </div>
-      <h1>{APP_NAME}</h1>
+      <div>
+        <h1>{APP_NAME}</h1>
+        <p className="soft">{APP_DESCRIPTION}</p>
+      </div>
       {content}
       {!installed && (
         <ScreenLink to="/install" className="text-button push-down">
-          On an iPhone? Put it on your Home Screen first
+          Put it on your Home Screen first
         </ScreenLink>
       )}
     </main>

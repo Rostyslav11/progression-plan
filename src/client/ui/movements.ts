@@ -77,6 +77,7 @@ const FACING = { view: 'front', root: 'hip', torso: 90, thigh: -80, shin: -88, s
 export const MOVES = {
   // Pushing
   'bench-press': { ...SEATED, torso: 180, thigh: -10, shin: -95, upper: [90, -20], fore: 90, holds: 'plate', scene: FLAT_BENCH },
+  'push-up': { root: 'hand', fore: [-90, -28], upper: [-90, -170], torso: [20.5, 6], thigh: [200.5, 186], shin: [200.5, 186], foot: -90, scene: 'M-146 6H36' },
   'incline-press': { ...SEATED, torso: 138, upper: [84, -38], fore: 90, holds: 'dumbbell', scene: INCLINE },
   'chest-press': { ...SEATED, torso: 95, upper: [-145, -8], fore: [0, 0], holds: 'handle', scene: UPRIGHT_SEAT },
   'shoulder-press': { ...SEATED, torso: 95, upper: [-48, 82], fore: 90, holds: 'dumbbell', scene: UPRIGHT_SEAT },

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { commonBesides, musclesText } from '@/shared/common-exercises';
 import type { Exercise } from '@/shared/records';
 import { freeSlug, matches, toSlug } from '@/shared/text';
 import { setsText } from '@/shared/words';
@@ -14,23 +15,33 @@ const COUNTED = [
   { value: 'hold', label: 'Seconds' },
 ] as const;
 
-type PickProps = { exercise: Exercise; training: Training; isPicked: boolean; onPick: (exercise: Exercise) => void };
+type PickProps = {
+  exercise: Exercise;
+  training: Training;
+  isPicked: boolean;
+  onPick: (exercise: Exercise) => void;
+  /** Says what it is for, instead of how it went last time. */
+  isCommon?: boolean;
+};
 
-export function PickRow({ exercise, training, isPicked, onPick }: PickProps) {
+export function PickRow({ exercise, training, isPicked, onPick, isCommon = false }: PickProps) {
   const last = training.history.get(exercise.id)?.[0];
   return (
     <button type="button" className="pick" aria-pressed={isPicked} onClick={() => onPick(exercise)}>
       <ExerciseFigure exercise={exercise} level={lastLevel(training, exercise)} />
       <span>
         <b>{exercise.name}</b>
-        <small>{last ? `Last time ${setsText(last.sets, exercise, Infinity)}` : 'Not logged yet'}</small>
+        <small>{isCommon ? musclesText(exercise) : last ? `Last time ${setsText(last.sets, exercise, Infinity)}` : 'Not logged yet'}</small>
       </span>
       <i aria-hidden="true">{isPicked && <CheckIcon size={18} weight={3} />}</i>
     </button>
   );
 }
 
-/** Every exercise there is, by name, and a way to make a new one. */
+/**
+ * Every exercise this person has, then the common ones they do not have yet, and a way to
+ * make a new one. A common one that is picked is not saved yet: `keepExercise` does that.
+ */
 export function ExerciseSearch({ training, picked, onPick }: { training: Training; picked: Exercise | null; onPick: (exercise: Exercise) => void }) {
   const [text, setText] = useState('');
   const { exercises, history } = training;
@@ -38,8 +49,9 @@ export function ExerciseSearch({ training, picked, onPick }: { training: Trainin
   const found = [...exercises.values()]
     .filter((item) => matches(item.name, text))
     .sort((a, b) => lastDay(b).localeCompare(lastDay(a)) || a.name.localeCompare(b.name));
+  const common = commonBesides(exercises.values()).filter((item) => matches(`${item.name} ${musclesText(item)}`, text));
   const name = text.trim();
-  const isNew = name.length > 1 && !found.some((item) => item.name.toLowerCase() === name.toLowerCase());
+  const isNew = name.length > 1 && ![...found, ...common].some((item) => item.name.toLowerCase() === name.toLowerCase());
   return (
     <div className="stack">
       <label className="search">
@@ -48,6 +60,10 @@ export function ExerciseSearch({ training, picked, onPick }: { training: Trainin
       </label>
       {found.map((item) => (
         <PickRow key={item.id} exercise={item} training={training} isPicked={picked?.id === item.id} onPick={onPick} />
+      ))}
+      {common.length > 0 && found.length > 0 && <h2 className="more-exercises">Not in your list yet</h2>}
+      {common.map((item) => (
+        <PickRow key={item.id} exercise={item} training={training} isPicked={picked?.id === item.id} onPick={onPick} isCommon />
       ))}
       {isNew && <NewExercise key={name} name={name} taken={[...exercises.keys()]} onMade={onPick} />}
     </div>

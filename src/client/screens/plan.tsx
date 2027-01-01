@@ -24,7 +24,7 @@ import { half, plannedMuscleSets } from '@/shared/volume';
 import { goalInWeek, planWeek, removeFromPlan, WEEKDAYS, weekdayOf } from '@/shared/workout';
 import { goBack, navigate, useQuery } from '../router';
 import { useServices, useToday } from '../services';
-import { lastLevel, useTraining, type Training } from '../training';
+import { keepExercise, lastLevel, useTraining, type Training } from '../training';
 import { ExerciseFigure } from '../ui/exercise-figure';
 import { ExerciseSearch } from '../ui/exercise-search';
 import { ChevronIcon, PlusIcon } from '../ui/icons';
@@ -296,9 +296,17 @@ function EditDay({ training, plan, change, weekday }: Props & { weekday: number 
 }
 
 function AddItem({ training, plan, change, weekday }: Props & { weekday: number }) {
+  const { store } = useServices();
   const today = useToday();
   const [picked, setPicked] = useState<Exercise | null>(null);
   const isThere = picked !== null && dayOf(plan, weekday)?.items.some((item) => item.exercise === picked.id);
+
+  async function add(exercise: Exercise) {
+    await keepExercise(store, training, exercise);
+    await change((latest) => addToPlan(latest, weekday, exercise, today));
+    navigate(toDay(weekday, { exercise: exercise.id }), { replace: true });
+  }
+
   return (
     <>
       <ScreenHead title={`Add to every ${WEEKDAYS[weekday]}`} fallback={toDay(weekday)} />
@@ -309,9 +317,7 @@ function AddItem({ training, plan, change, weekday }: Props & { weekday: number 
             type="button"
             className="button"
             disabled={isThere}
-            onClick={() =>
-              void change((latest) => addToPlan(latest, weekday, picked, today)).then(() => navigate(toDay(weekday, { exercise: picked.id }), { replace: true }))
-            }
+            onClick={() => void add(picked)}
           >
             {isThere ? 'Already on this day' : 'Add it'}
           </button>

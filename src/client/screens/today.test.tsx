@@ -60,9 +60,10 @@ describe('today', () => {
     expect(link('71.0 kg')).toBeTruthy();
   });
 
-  it('offers to load a file when there is nothing yet, or to start empty', async () => {
+  it('offers to make a plan when there is nothing yet, to load a file, or to start empty', async () => {
     window.history.replaceState(null, '', '/');
     const { store } = await renderScreen(<TodayScreen />);
+    expect(link(/Make your plan/).getAttribute('href')).toBe('/plan');
     expect(link(/Load your training/).getAttribute('href')).toBe('/data');
     await userEvent.click(screen.getByRole('button', { name: 'Start an empty workout' }));
     await waitFor(() => expect(here()).toBe(`/swap?day=${today}`));

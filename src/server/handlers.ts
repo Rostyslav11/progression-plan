@@ -105,26 +105,26 @@ export function createHandlers(getConfig: () => Config, openDb: (url: string) =>
     logout: post(async (ready, request, origin) => json({ ok: true }, { cookies: await endSession(ready, request, origin) })),
 
     sync: post(async (ready, request) => {
-      const { cookies } = await requireSession(ready, request);
+      const { person, cookies } = await requireSession(ready, request);
       await dropDeadReports(ready.db);
-      return json(await sync(ready.db, await readBody(request, syncRequestSchema)), { cookies });
+      return json(await sync(ready.db, person, await readBody(request, syncRequestSchema)), { cookies });
     }),
 
     reportState: (request) =>
       respond(async () => {
         const ready = context();
-        const { cookies } = await requireSession(ready, request);
-        return json({ link: await reportState(ready.db) }, { cookies });
+        const { person, cookies } = await requireSession(ready, request);
+        return json({ link: await reportState(ready.db, person) }, { cookies });
       }),
 
     createReport: post(async (ready, request) => {
-      const { cookies } = await requireSession(ready, request);
-      return json(await createReport(ready.db, await readBody(request, newLinkSchema)), { cookies });
+      const { person, cookies } = await requireSession(ready, request);
+      return json(await createReport(ready.db, person, await readBody(request, newLinkSchema)), { cookies });
     }),
 
     cancelReport: post(async (ready, request) => {
-      const { cookies } = await requireSession(ready, request);
-      await cancelReport(ready.db);
+      const { person, cookies } = await requireSession(ready, request);
+      await cancelReport(ready.db, person);
       return json({ ok: true }, { cookies });
     }),
 

@@ -40,11 +40,11 @@ export function sortChanges(changes: Change[], now: number): { accepted: Change[
 }
 
 /**
- * Stores what the phone sends and answers with everything it has not seen. Sending the
+ * Stores what a person's phone sends and answers with everything of theirs it has not seen. Sending the
  * same request twice changes nothing the second time, so a phone that lost the answer
  * can simply ask again.
  */
-export async function sync(db: Db, request: SyncRequest, now = Date.now()): Promise<SyncResponse> {
+export async function sync(db: Db, person: string, request: SyncRequest, now = Date.now()): Promise<SyncResponse> {
   const { accepted, rejected } = sortChanges(request.changes, now);
   const rows = await db.transaction(async (tx) => {
     if (accepted.length > 0) {
@@ -53,18 +53,18 @@ export async function sync(db: Db, request: SyncRequest, now = Date.now()): Prom
       await tx.query(`select pg_advisory_xact_lock(727002)`);
       for (const change of accepted) {
         await tx.query(
-          `insert into records (kind, id, data, updated_at, deleted, seq)
-           values ($1, $2, $3::jsonb, $4, $5, nextval('records_seq'))
-           on conflict (kind, id) do update
+          `insert into records (person, kind, id, data, updated_at, deleted, seq)
+           values ($1, $2, $3, $4::jsonb, $5, $6, nextval('records_seq'))
+           on conflict (person, kind, id) do update
              set data = excluded.data, updated_at = excluded.updated_at, deleted = excluded.deleted, seq = excluded.seq
              where records.updated_at < excluded.updated_at`,
-          [change.kind, change.id, change.deleted ? null : JSON.stringify(change.data), change.updatedAt, change.deleted],
+          [person, change.kind, change.id, change.deleted ? null : JSON.stringify(change.data), change.updatedAt, change.deleted],
         );
       }
     }
     const found = await tx.query<RecordRow>(
-      `select kind, id, data, updated_at, deleted, seq from records where seq > $1 order by seq limit $2`,
-      [request.cursor, PAGE + 1],
+      `select kind, id, data, updated_at, deleted, seq from records where person = $1 and seq > $2 order by seq limit $3`,
+      [person, request.cursor, PAGE + 1],
     );
     return found.rows;
   });

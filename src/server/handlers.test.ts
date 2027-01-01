@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeAuthenticator } from '@/test/authenticator';
-import { testDb } from '@/test/db';
+import { addPerson, addSession, testDb } from '@/test/db';
 import type { Config } from './config';
 import { createHandlers, handlers as liveHandlers } from './handlers';
 import * as routes from '@/test/routes';
@@ -14,6 +14,7 @@ const handlers = createHandlers(() => config, () => db);
 
 beforeAll(async () => {
   db = await testDb();
+  await addPerson(db, 'sam');
 }, 30_000);
 afterAll(() => db.close());
 beforeEach(async () => {
@@ -187,6 +188,48 @@ describe('sessions', () => {
     expect((await browser.send('logout')).status).toBe(200);
     expect(browser.cookies.size).toBe(0);
     expect((await stolen.send('sync', NOTHING)).status).toBe(401);
+  });
+});
+
+describe('two people', () => {
+  const weighIn = (day: string, kg: number) => ({
+    cursor: 0,
+    changes: [{ kind: 'bodyweight', id: day, data: { day, kg }, updatedAt: 1, deleted: false }],
+  });
+  const both = async () => {
+    const owner = new Browser();
+    await owner.setUp();
+    const sam = new Browser();
+    sam.cookies.set('__Host-session', await addSession(db, 'sam'));
+    return { owner, sam };
+  };
+  const days = (answer: { body: { changes: { id: string }[] } }) => answer.body.changes.map((change) => change.id);
+
+  it('each see only what is theirs', async () => {
+    const { owner, sam } = await both();
+    expect(days(await owner.send('sync', weighIn('2030-01-01', 70)))).toEqual(['2030-01-01']);
+    expect(days(await sam.send('sync', weighIn('2030-01-02', 60)))).toEqual(['2030-01-02']);
+    expect(days(await owner.send('sync', NOTHING))).toEqual(['2030-01-01']);
+  });
+
+  it('each have a report link of their own', async () => {
+    const { owner, sam } = await both();
+    await owner.send('createReport', { text: 'The owner', opens: 3 });
+    expect((await sam.send('reportState')).body).toEqual({ link: null });
+    await sam.send('createReport', { text: 'Sam', opens: 1 });
+    await sam.send('cancelReport');
+    expect((await owner.send('reportState')).body.link).toMatchObject({ opensLeft: 3 });
+  });
+
+  it('each sign in with their own passkey', async () => {
+    const { owner, sam } = await both();
+    await owner.send('sync', weighIn('2030-01-01', 70));
+    await sam.send('sync', weighIn('2030-01-02', 60));
+    const samsPhone = new FakeAuthenticator(ORIGIN);
+    expect((await sam.setUp(samsPhone, null)).status).toBe(200);
+    const installed = new Browser();
+    await installed.signIn(samsPhone);
+    expect(days(await installed.send('sync', NOTHING))).toEqual(['2030-01-02']);
   });
 });
 

@@ -3,12 +3,12 @@ name: sync
 description: Sync between phone and server — records, IndexedDB Store, Syncer, waiting and refused entries, /api/sync cursor, last edit wins, clock limits, advisory lock
 tags: [sync, offline, database, fullstack]
 scope: fullstack
-last_updated: 31-12-2026
+last_updated: 01-01-2027
 ---
 
 # Sync
 
-Everything saved is a **record**: a kind, an id and a small JSON value, checked by the zod schemas in `src/shared/records.ts` on both sides. All kinds share one table and one endpoint.
+Everything saved is a **record**: a kind, an id and a small JSON value, checked by the zod schemas in `src/shared/records.ts` on both sides. All kinds share one table and one endpoint. Every record belongs to one person.
 
 ## On the phone
 
@@ -20,6 +20,7 @@ Everything saved is a **record**: a kind, an id and a small JSON value, checked 
 
 `POST /api/sync` takes `{ cursor, changes }` and answers `{ cursor, changes, more, rejected }` (`src/server/sync.ts`).
 
+- The session says whose records they are, never the request. A person gets and changes only their own.
 - `cursor` is the highest `seq` the phone has seen. The answer holds everything after it, 1000 at a time.
 - **The later edit wins**, by the phone's clock. An edit is always dated after the version it replaces. Dates more than 5 minutes ahead of the server are pulled back, so a wrong clock cannot win forever.
 - Sending the same request twice changes nothing.
@@ -29,7 +30,7 @@ Everything saved is a **record**: a kind, an id and a small JSON value, checked 
 
 ## Tables
 
-`migrations/`: `records`, `passkeys`, `sessions`, `challenges`, `setup_attempts`, and `reports` for the [report link](../training/report-for-claude.md). There is no ORM. `src/server/db.ts` wraps a `pg` pool, and tests pass an in-process Postgres with the same shape.
+`migrations/`: `people`, `records`, `passkeys`, `sessions`, `challenges`, `setup_attempts`, and `reports` for the [report link](../training/report-for-claude.md). Records, passkeys, sessions and reports each name a `person`. Everything from before there were people belongs to `owner` (`src/server/people.ts`). There is no ORM. `src/server/db.ts` wraps a `pg` pool, and tests pass an in-process Postgres with the same shape.
 
 ## Related Documentation
 

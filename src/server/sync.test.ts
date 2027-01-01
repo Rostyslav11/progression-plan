@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Change } from '@/shared/records';
-import { testDb } from '@/test/db';
+import { addPerson, testDb } from '@/test/db';
+import { OWNER } from './people';
 import { PAGE, sync } from './sync';
 
 const NOW = 1_900_000_000_000;
@@ -8,6 +9,7 @@ let db: Awaited<ReturnType<typeof testDb>>;
 
 beforeAll(async () => {
   db = await testDb();
+  await addPerson(db, 'sam');
 }, 30_000);
 afterAll(() => db.close());
 beforeEach(async () => {
@@ -22,7 +24,7 @@ const weight = (day: string, kg: number, updatedAt = NOW): Change => ({
   updatedAt,
   deleted: false,
 });
-const push = (changes: Change[], cursor = 0) => sync(db, { cursor, changes }, NOW);
+const push = (changes: Change[], cursor = 0, person = OWNER) => sync(db, person, { cursor, changes }, NOW);
 
 describe('sync', () => {
   it('stores what one device sends and gives it to another', async () => {
@@ -42,6 +44,13 @@ describe('sync', () => {
     const answer = await push([weight('2030-01-01', 70, NOW - 1000)]);
     expect(answer.changes).toEqual([weight('2030-01-01', 71, NOW)]);
     expect((await push([weight('2030-01-01', 72, NOW + 1)], 1)).changes).toEqual([weight('2030-01-01', 72, NOW + 1)]);
+  });
+
+  it('keeps two people apart', async () => {
+    await push([weight('2030-01-01', 70)]);
+    const sams = await push([weight('2030-01-02', 60)], 0, 'sam');
+    expect(sams).toEqual({ cursor: 2, changes: [weight('2030-01-02', 60)], more: false, rejected: [] });
+    expect((await push([])).changes).toEqual([weight('2030-01-01', 70)]);
   });
 
   it('passes deletions on, without the old value', async () => {
@@ -96,7 +105,7 @@ describe('sync', () => {
           }),
         ),
     };
-    await expect(sync(broken, { cursor: 0, changes: [weight('2030-01-01', 70), weight('2030-01-02', 70)] }, NOW)).rejects.toThrow('gone');
+    await expect(sync(broken, OWNER, { cursor: 0, changes: [weight('2030-01-01', 70), weight('2030-01-02', 70)] }, NOW)).rejects.toThrow('gone');
     expect((await push([])).changes).toEqual([]);
   });
 });

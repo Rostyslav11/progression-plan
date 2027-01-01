@@ -11,6 +11,7 @@ import { APP_NAME } from '@/shared/app';
 import type { Config } from './config';
 import type { Db } from './db';
 import { cookie, HttpError, readCookie } from './http';
+import { OWNER } from './people';
 import { hash, newToken } from './tokens';
 
 export type Context = { db: Db; config: Config };
@@ -19,9 +20,6 @@ const SESSION_DAYS = 90;
 const CHALLENGE_MINUTES = 5;
 const SETUP_TRIES = 5;
 const SETUP_WINDOW_MINUTES = 15;
-
-/** One person owns the app, so every passkey carries the same user. */
-const OWNER_ID = new TextEncoder().encode('owner');
 
 const isSecure = (origin: string) => origin.startsWith('https://');
 const rpId = (origin: string) => new URL(origin).hostname;
@@ -37,13 +35,16 @@ const setCookie = (base: string, token: string, seconds: number, secure: boolean
 
 // ---------------------------------------------------------------- sessions
 
+export type Session = { person: string; cookies: string[] };
+
 const sessionCookie = (token: string, secure: boolean) => setCookie('session', token, SESSION_DAYS * 86_400, secure);
 
-async function startSession({ db }: Context, origin: string): Promise<string> {
+async function startSession({ db }: Context, origin: string, person: string): Promise<string> {
   const token = newToken();
   await db.query(`delete from sessions where expires_at < now()`);
-  await db.query(`insert into sessions (token_hash, expires_at) values ($1, now() + make_interval(days => $2))`, [
+  await db.query(`insert into sessions (token_hash, person, expires_at) values ($1, $2, now() + make_interval(days => $3))`, [
     hash(token),
+    person,
     SESSION_DAYS,
   ]);
   return sessionCookie(token, isSecure(origin));
@@ -53,23 +54,25 @@ async function startSession({ db }: Context, origin: string): Promise<string> {
  * Null when nobody is signed in. A device in use stays signed in: once a day its 90 days
  * start again, and the answer has to carry the renewed cookie.
  */
-export async function readSession({ db, config }: Context, request: Request): Promise<{ cookies: string[] } | null> {
+export async function readSession({ db, config }: Context, request: Request): Promise<Session | null> {
   const token = readToken(request, 'session');
   if (!token) return null;
-  const { rows } = await db.query<{ stale: boolean }>(
-    `select last_seen_at < now() - interval '1 day' as stale from sessions where token_hash = $1 and expires_at > now()`,
+  const { rows } = await db.query<{ person: string; stale: boolean }>(
+    `select person, last_seen_at < now() - interval '1 day' as stale from sessions where token_hash = $1 and expires_at > now()`,
     [hash(token)],
   );
-  if (!rows[0]) return null;
-  if (!rows[0].stale) return { cookies: [] };
+  const session = rows[0];
+  if (!session) return null;
+  const { person } = session;
+  if (!session.stale) return { person, cookies: [] };
   await db.query(
     `update sessions set last_seen_at = now(), expires_at = now() + make_interval(days => $2) where token_hash = $1`,
     [hash(token), SESSION_DAYS],
   );
-  return { cookies: [sessionCookie(token, isSecure(config.origins[0] ?? ''))] };
+  return { person, cookies: [sessionCookie(token, isSecure(config.origins[0] ?? ''))] };
 }
 
-export async function requireSession(context: Context, request: Request): Promise<{ cookies: string[] }> {
+export async function requireSession(context: Context, request: Request): Promise<Session> {
   const session = await readSession(context, request);
   if (!session) throw new HttpError(401, 'signed_out', 'Sign in first.');
   return session;
@@ -130,21 +133,23 @@ async function checkSetupCode({ db, config }: Context, given: string): Promise<v
 
 // ---------------------------------------------------------------- passkeys
 
-type PasskeyRow = { id: string; public_key: string; counter: string | number; transports: string[] };
+type PasskeyRow = { id: string; person: string; public_key: string; counter: string | number; transports: string[] };
 
 export async function hasPasskey({ db }: Context): Promise<boolean> {
   return (await db.query(`select 1 from passkeys limit 1`)).rows.length > 0;
 }
 
-/** Starts adding a passkey. Needs the setup code, unless this device is already signed in. */
+/** Starts adding a passkey. Needs the setup code, which is the owner's, unless this device is already signed in. */
 export async function beginRegistration(context: Context, request: Request, origin: string, setupCode: string | null) {
-  if (!(await readSession(context, request))) await checkSetupCode(context, setupCode ?? '');
-  const { rows } = await context.db.query<PasskeyRow>(`select id, transports from passkeys`);
+  const session = await readSession(context, request);
+  if (!session) await checkSetupCode(context, setupCode ?? '');
+  const person = session?.person ?? OWNER;
+  const { rows } = await context.db.query<PasskeyRow>(`select id, transports from passkeys where person = $1`, [person]);
   const options = await generateRegistrationOptions({
     rpName: APP_NAME,
     rpID: rpId(origin),
     userName: APP_NAME,
-    userID: OWNER_ID,
+    userID: new TextEncoder().encode(person),
     attestationType: 'none',
     excludeCredentials: rows.map((row) => ({ id: row.id, transports: row.transports })),
     authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
@@ -170,13 +175,15 @@ export async function finishRegistration(
     throw new HttpError(400, 'not_verified', 'This passkey could not be checked. Try again.');
   }
   const { credential } = result.registrationInfo;
-  await context.db.query(`insert into passkeys (id, public_key, counter, transports) values ($1, $2, $3, $4)`, [
+  const person = (await readSession(context, request))?.person ?? OWNER;
+  await context.db.query(`insert into passkeys (id, person, public_key, counter, transports) values ($1, $2, $3, $4, $5)`, [
     credential.id,
+    person,
     Buffer.from(credential.publicKey).toString('base64url'),
     credential.counter,
     credential.transports ?? [],
   ]);
-  return [await startSession(context, origin), setCookie('challenge', '', 0, isSecure(origin))];
+  return [await startSession(context, origin, person), setCookie('challenge', '', 0, isSecure(origin))];
 }
 
 /** Lists no passkeys: the phone knows its own, and a stranger learns nothing. */
@@ -215,5 +222,5 @@ export async function finishLogin(
     passkey.id,
     result.authenticationInfo.newCounter,
   ]);
-  return [await startSession(context, origin), setCookie('challenge', '', 0, isSecure(origin))];
+  return [await startSession(context, origin, passkey.person), setCookie('challenge', '', 0, isSecure(origin))];
 }

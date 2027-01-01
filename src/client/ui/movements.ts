@@ -37,8 +37,6 @@ export type SideMove = Gear & {
   wrist?: Turn;
   /** The other leg, when it does something else: how it turns, or where its foot stays and which way its toes point. */
   other?: { thigh: Turn; shin: Turn } | { foot: Place; toes?: number };
-  /** The other arm, when the figure is turned a little and both can be seen, with a cable of its own. */
-  otherArm?: { upper: Turn; fore: Turn; cable?: Place };
   /** Where a weight lies on the body. */
   load?: 'shoulder' | 'hip' | 'belt' | 'ankle' | 'sled' | undefined;
 };
@@ -53,10 +51,14 @@ export type FrontMove = Gear & {
   thigh: Turn;
   shin: Turn;
   other?: { upper?: Turn; fore?: Turn; thigh?: Turn; shin?: Turn };
-  /** Arms that come towards us look shorter, so these say where elbow and hand are, seen from the shoulder. */
-  reach?: { elbow: readonly [Place, Place]; hand: readonly [Place, Place] };
+  /** Arms that come towards us look shorter, so these say where elbow and hand are, seen from the shoulder. A `lever` leads the hand instead. */
+  reach?: { elbow: readonly [Place, Place]; hand?: readonly [Place, Place] };
   /** How far the shoulders go up. */
   lift?: number;
+  /** Leaning towards or away from us, the back looks this much shorter and the head comes down in front of it. */
+  lean?: number;
+  /** A rigid arm of a machine, which the hand follows: its pivot on the right, its length and how it turns. */
+  lever?: { pivot: Place; long: number; turn: Turn };
 };
 
 export type Move = SideMove | FrontMove;
@@ -116,19 +118,16 @@ export const MOVES = {
     cable: [86, -98],
     zoom: FACING_UPPER,
   },
-  // Standing at the machine and leaning in, half turned to us: wide at the height of the forehead, then down and together.
+  // Leaning in to a machine with two round pivots: its rigid arms swing from out wide, at the forehead, down and together.
   'multi-fly': {
-    root: 'foot',
-    shin: -98,
-    thigh: -66,
-    torso: 56,
-    upper: [-200, -66],
-    fore: [-222, -46],
-    otherArm: { upper: [24, -54], fore: [46, -60], cable: [84, -196] },
-    other: { foot: [-42, -2], toes: -20 },
+    ...FACING,
+    lean: 0.7,
+    upper: 0,
+    fore: 0,
+    reach: { elbow: [[30, -7], [11, 19]] },
+    lever: { pivot: [17, -60], long: 57, turn: [-2, -101] },
     holds: 'handle',
-    cable: [-76, -196],
-    scene: 'M-60 6H60',
+    scene: 'M-46 92H46M-32 92V-110M32 92V-110M-25 -60a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M9 -60a8 8 0 1 0 16 0a8 8 0 1 0 -16 0',
   },
   dip: { root: 'hand', torso: [82, 60], upper: [-90, -174], fore: [-90, -80], thigh: [-98, -108], shin: [-165, -178], load: 'belt', scene: 'M-20 4H20M0 4V60' },
   'handstand-push-up': { root: 'hand', torso: [-90, -80], upper: [-90, -168], fore: [-90, -76], thigh: [90, 94], shin: [90, 92], foot: 90, scene: FLOOR },

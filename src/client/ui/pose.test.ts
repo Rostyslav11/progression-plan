@@ -50,14 +50,20 @@ describe('the movements', () => {
     expect(shin[1] - thigh[1]).toBeLessThan(shin[0] - thigh[0] - 40);
   });
 
-  it('opens both arms at the height of the forehead and brings the hands together, lower', () => {
-    const handsAt = (at: number) => startsOf(drawMove(MOVES['multi-fly'], at).weights);
-    const [[near, high], [far, high2]] = handsAt(0) as [[number, number], [number, number]];
-    const [[x, y], [x2, y2]] = handsAt(1) as [[number, number], [number, number]];
-    expect(far - near).toBeGreaterThan(80);
-    expect(Math.abs(high - high2)).toBeLessThan(12);
-    expect(Math.hypot(x2 - x, y2 - y)).toBeLessThan(10);
-    expect(y - high).toBeGreaterThan(50);
+  it('swings the hands of the multifly around its pivots, from out wide down and together', () => {
+    const at = (moment: number) => {
+      const [right, left] = drawMove(MOVES['multi-fly'], moment).lines.split('M').slice(1).map((one) => one.split(/[ L]/).map(Number) as [number, number, number, number]);
+      return { right: right!, left: left! };
+    };
+    const arms = MOMENTS.map((moment) => at(moment).right);
+    for (const [x, y, handX, handY] of arms) {
+      expect([x, y]).toEqual(arms[0]!.slice(0, 2));
+      expect(Math.hypot(handX - x, handY - y)).toBeCloseTo(57, 0);
+    }
+    expect(at(0).right[2] - at(0).left[2]).toBeGreaterThan(120);
+    expect(at(1).right[2] - at(1).left[2]).toBeLessThan(20);
+    expect(at(1).right[3] - at(0).right[3]).toBeGreaterThan(45);
+    expect(at(0.5).left[2]).toBeCloseTo(-at(0.5).right[2]);
   });
 
   it('draws a leg that cannot reach its place stretched out', () => {

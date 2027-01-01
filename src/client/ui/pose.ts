@@ -28,7 +28,7 @@ function standing(hip: Point, foot: Point, toes = -160): readonly [knee: Point, 
   return [along(hip, way + bend, LONG.thigh), foot, along(foot, toes, LONG.foot)];
 }
 
-type Joints = Record<'hip' | 'shoulder' | 'elbow' | 'hand' | 'knuckle' | 'knee' | 'foot' | 'toe' | 'head' | 'knee2' | 'foot2' | 'toe2' | 'elbow2' | 'hand2', Point>;
+type Joints = Record<'hip' | 'shoulder' | 'elbow' | 'hand' | 'knuckle' | 'knee' | 'foot' | 'toe' | 'head' | 'knee2' | 'foot2' | 'toe2', Point>;
 
 function sideJoints(move: SideMove, at: number): Joints {
   const turn = (part: Turn) => between(part, at);
@@ -36,8 +36,6 @@ function sideJoints(move: SideMove, at: number): Joints {
   const shoulder = along(hip, turn(move.torso), LONG.torso);
   const elbow = along(shoulder, turn(move.upper), LONG.upper);
   const hand = along(elbow, turn(move.fore), LONG.fore);
-  const arm2 = move.otherArm ?? move;
-  const elbow2 = along(shoulder, turn(arm2.upper), LONG.upper);
   const leg = ({ thigh, shin }: { thigh: Turn; shin: Turn }, foot?: Turn) => {
     const knee = along(hip, turn(thigh), LONG.thigh);
     const ankle = along(knee, turn(shin), LONG.shin);
@@ -60,8 +58,6 @@ function sideJoints(move: SideMove, at: number): Joints {
     knee2,
     foot2,
     toe2,
-    elbow2,
-    hand2: along(elbow2, turn(arm2.fore), LONG.fore),
   };
   const root = joints[move.root];
   return Object.fromEntries(Object.entries(joints).map(([name, point]) => [name, less(point, root)])) as Joints;
@@ -69,12 +65,15 @@ function sideJoints(move: SideMove, at: number): Joints {
 
 type Side = Record<'shoulder' | 'elbow' | 'hand' | 'hip' | 'knee' | 'foot', Point>;
 
+const pivotOf = ([x, y]: Place, isLeft: boolean): Point => [isLeft ? -x : x, y];
+
 function frontJoints(move: FrontMove, at: number): { right: Side; left: Side; head: Point; chest: Point; middle: Point } {
   const turn = (part: Turn) => between(part, at);
   const torso = turn(move.torso);
   const upright = torso > 0;
   const middle: Point = [0, 0];
-  const chest = along(middle, torso, LONG.torso);
+  const lean = move.lean ?? 1;
+  const chest = along(middle, torso, LONG.torso * lean);
   const lift = (move.lift ?? 0) * at;
   const side = (isLeft: boolean): Side => {
     const own = isLeft ? move.other : undefined;
@@ -88,7 +87,8 @@ function frontJoints(move: FrontMove, at: number): { right: Side; left: Side; he
       shoulder[1] + between([from[1], to[1]], at),
     ];
     const elbow = move.reach ? reached(move.reach.elbow) : along(shoulder, part('upper'), LONG.upper);
-    const hand = move.reach ? reached(move.reach.hand) : along(elbow, part('fore'), LONG.fore);
+    const { lever } = move;
+    const hand = lever ? along(pivotOf(lever.pivot, isLeft), mirrored(turn(lever.turn)), lever.long) : move.reach?.hand ? reached(move.reach.hand) : along(elbow, part('fore'), LONG.fore);
     const hip = along(middle, across, HIPS);
     const knee = along(hip, part('thigh'), LONG.thigh);
     return { shoulder, elbow, hand, hip, knee, foot: along(knee, part('shin'), LONG.shin) };
@@ -97,7 +97,7 @@ function frontJoints(move: FrontMove, at: number): { right: Side; left: Side; he
   const left = side(true);
   const root = move.root === 'hand' ? right.hand : middle;
   const moved = (joints: Side) => Object.fromEntries(Object.entries(joints).map(([name, point]) => [name, less(point, root)])) as Side;
-  return { right: moved(right), left: moved(left), head: less(along(chest, torso, LONG.neck), root), chest: less(chest, root), middle: less(middle, root) };
+  return { right: moved(right), left: moved(left), head: less(along(chest, torso, LONG.neck * (2 * lean - 1)), root), chest: less(chest, root), middle: less(middle, root) };
 }
 
 const short = (value: number) => String(Math.round(value * 10) / 10);
@@ -137,7 +137,6 @@ function drawSide(move: SideMove, at: number): Drawing {
   const loads = { shoulder: [j.shoulder[0] - 7, j.shoulder[1] - 3] as Point, hip: [j.hip[0], j.hip[1] - 12] as Point, belt: [j.hip[0], j.hip[1] + 30] as Point, ankle: j.foot, sled: j.foot };
   const lines = [];
   if (move.cable) lines.push(line(move.cable, move.load === 'ankle' ? j.foot : held));
-  if (move.otherArm?.cable) lines.push(line(move.otherArm.cable, j.hand2));
   if (move.load === 'belt') lines.push(line(j.hip, loads.belt));
   if (move.load === 'sled') {
     const way = between(move.foot ?? 90, at);
@@ -145,13 +144,13 @@ function drawSide(move: SideMove, at: number): Drawing {
   }
   const loaded = { shoulder: 15, hip: 15, belt: 10, ankle: 6, sled: 0 } as const;
   return {
-    far: (move.other ? legs(j.knee2, j.foot2, j.toe2) : '') + (move.otherArm ? limb(j.shoulder, j.elbow2, 6, 4.4) + limb(j.elbow2, j.hand2, 4.4, 3.4) : ''),
+    far: move.other ? legs(j.knee2, j.foot2, j.toe2) : '',
     body:
       limb(j.shoulder, j.hip, 8.6, 7) + legs(j.knee, j.foot, j.toe) + dot(j.head, 9),
     arms: limb(j.shoulder, j.elbow, 6, 4.4) + limb(j.elbow, j.hand, 4.4, 3.4) + (move.wrist ? limb(j.hand, j.knuckle, 3.4, 3.4) : ''),
     shorts: limb(j.hip, part(j.hip, j.knee, 0.55), 8.2, 7),
     lines: lines.join(''),
-    weights: (move.holds ? dot(held, HELD[move.holds]) + (move.otherArm ? dot(j.hand2, HELD[move.holds]) : '') : '') + (move.load && loaded[move.load] ? dot(loads[move.load], loaded[move.load]) : ''),
+    weights: (move.holds ? dot(held, HELD[move.holds]) : '') + (move.load && loaded[move.load] ? dot(loads[move.load], loaded[move.load]) : ''),
   };
 }
 
@@ -164,10 +163,10 @@ function drawFront(move: FrontMove, at: number): Drawing {
   const hands = move.cable ? [right.hand] : [right.hand, left.hand];
   return {
     far: '',
-    body: half(right) + half(left) + limb(chest, middle, 11, 8) + limb(right.shoulder, left.shoulder, 6, 6) + dot(head, 9),
+    body: half(right) + half(left) + limb(chest, middle, 11, 8) + limb(right.shoulder, left.shoulder, 6, 6) + (move.lean ? '' : dot(head, 9)),
     shorts: thighs(right) + thighs(left),
-    arms: arm(right) + arm(left),
-    lines: move.cable ? line(move.cable, right.hand) : '',
+    arms: (move.lean ? dot(head, 9) : '') + arm(right) + arm(left),
+    lines: (move.cable ? line(move.cable, right.hand) : '') + (move.lever ? line(pivotOf(move.lever.pivot, false), right.hand) + line(pivotOf(move.lever.pivot, true), left.hand) : ''),
     weights: move.holds ? hands.map((hand) => dot(hand, HELD[move.holds!])).join('') : '',
   };
 }

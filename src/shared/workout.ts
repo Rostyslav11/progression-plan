@@ -46,6 +46,9 @@ const addEntry = (entries: readonly Entry[], exercise: string, more: Partial<Ent
   { sets: [], ...more, id: freeSlug(exercise, entries.map((entry) => entry.id)), exercise },
 ];
 
+/** A goal, and whether it was made smaller on purpose. */
+export type Eased = { goal: Goal; light: boolean };
+
 type Start = {
   day: Day;
   /** The plan's day to do, which may belong to another weekday. */
@@ -53,16 +56,18 @@ type Start = {
   week: number;
   history: History;
   gym: string | undefined;
+  /** What to ask for on a day that is not like the others. */
+  goalOf?: ((item: PlanItem) => Eased) | undefined;
 };
 
 /** A new workout, with the exercises of the plan and the machines used last time. Nothing is saved yet. */
-export function newSession({ day, planDay, week, history, gym }: Start): Session {
+export function newSession({ day, planDay, week, history, gym, goalOf }: Start): Session {
   let entries: Entry[] = [];
   for (const item of planDay?.items ?? []) {
-    const goal = goalInWeek(item, week);
+    const { goal, light } = goalOf?.(item) ?? { goal: goalInWeek(item, week), light: false };
     if (goal.sets === 0 && !goal.minutes) continue;
     const machine = usualMachine(history, item.exercise);
-    entries = addEntry(entries, item.exercise, { goal, ...(machine && { machine }), ...(item.note && { note: item.note }) });
+    entries = addEntry(entries, item.exercise, { goal, ...(light && { light }), ...(machine && { machine }), ...(item.note && { note: item.note }) });
   }
   return { id: day, day, title: planDay?.title ?? 'Workout', ...(gym && { gym }), entries };
 }

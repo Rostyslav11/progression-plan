@@ -57,6 +57,7 @@ An entry from an old log can be `unsure`, with the original text in `raw`. It co
 
 ## Related Documentation
 
+- [Light weeks](light-weeks.md)
 - [Changing the plan](changing-the-plan.md)
 - [Progression](progression.md)
 - [Targets and records](targets-and-records.md)

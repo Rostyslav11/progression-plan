@@ -77,11 +77,13 @@ const keyOf = ({ level, band, side }: Shape) => [level, band, side].join('/');
 
 function markRecords(points: Omit<Point, 'record'>[]): Point[] {
   let best = 0;
-  return points.map((point) => {
+  return points.flatMap((point): Point[] => {
     // A hair more is rounding, not a record.
     const record = best > 0 && point.score > best * 1.0001;
+    // A light day is easy on purpose. It only counts when it went better than ever.
+    if (point.entry.light && !record) return [];
     best = Math.max(best, point.score);
-    return { ...point, record };
+    return [{ ...point, record }];
   });
 }
 
@@ -105,7 +107,8 @@ export function seriesOf(past: readonly Past[], exercise: Exercise, exercises: E
       if (!best) return [];
       return [{ session, entry, day: session.day, sets, best: best.set, score: best.score, tired: tiredSets(session, entry, exercise, exercises) }];
     });
-    return points.length > 0 ? [{ key, shape, points: markRecords(points.reverse()) }] : [];
+    const marked = markRecords(points.reverse());
+    return marked.length > 0 ? [{ key, shape, points: marked }] : [];
   });
 }
 

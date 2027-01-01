@@ -43,6 +43,7 @@ Exercises not done for `ACTIVE_DAYS` move to a closed list at the end.
 
 ## Related Documentation
 
+- [Light weeks](light-weeks.md), whose days stay out of the flags
 - [Sets per muscle](muscles.md)
 - [Targets and records](targets-and-records.md)
 - [Progression](progression.md)

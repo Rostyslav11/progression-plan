@@ -24,7 +24,7 @@ Two sets are only compared when they were done the same way (`Like` in `history.
 
 ## The next target
 
-`targetKg` in `target.ts`: once every planned set reached the top of the range at the best weight, the weight goes up by the exercise's `step` (2.5 kg if none is given). Otherwise it stays. A lighter last set does not pull it down.
+`targetKg` in `target.ts`: once every planned set reached the top of the range at the best weight, the weight goes up by the exercise's `step` (2.5 kg if none is given). Otherwise it stays. A lighter last set does not pull it down. A [light day](light-weeks.md) keeps the weight, and later targets skip it.
 
 `draftSet` fills in the next set: last time's reps at the same weight, or the bottom of the range at a new one. For skills, `bandAfter` says how many sets come without a band, and `levelUp` how much harder the sets with the band are. The band is the one used last.
 

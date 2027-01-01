@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AREAS, type Area } from './areas';
 import { isDay } from './dates';
 import { LEVELS, type Level } from './levels';
 import { MUSCLES, type Muscle } from './muscles';
@@ -70,6 +71,8 @@ const entrySchema = z.object({
   skipped: yes.optional(),
   /** The person said this one is finished, whatever was planned. */
   closed: yes.optional(),
+  /** Done on a light day, so it says nothing about going down. */
+  light: yes.optional(),
   /** Why an old line could not be read for certain. It stays out of records and charts. */
   unsure: note.optional(),
   /** The line as it was written in an old log. */
@@ -153,6 +156,14 @@ export const RECORD_SCHEMAS = {
     /** What was changed and when, so charts can show it. */
     changes: z.array(z.object({ day, text: note })).max(500).optional(),
   }),
+  /** What was decided about some days. The id comes from `lightId`, so the same answer twice is one. */
+  light: z.object({
+    from: day,
+    days: z.number().int().min(1).max(28),
+    areas: z.array(z.enum(Object.keys(AREAS) as [Area, ...Area[]])).min(1).max(3),
+    /** `light` makes the days easy, `usual` trains a light week of the plan like any other, `later` puts a suggestion off. */
+    answer: z.enum(['light', 'usual', 'later']),
+  }),
   /** One training day. The id of a day logged in the app is the day itself. */
   session: z.object({
     id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
@@ -178,6 +189,7 @@ export type BodyWeight = RecordData<'bodyweight'>;
 export type Settings = RecordData<'settings'>;
 export type Exercise = RecordData<'exercise'>;
 export type Machine = RecordData<'machine'>;
+export type Light = RecordData<'light'>;
 export type Band = RecordData<'bands'>['list'][number];
 export type Plan = RecordData<'plan'>;
 export type PlanDay = Plan['days'][number];

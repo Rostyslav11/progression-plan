@@ -1,7 +1,7 @@
 import { addDays, type Day } from './dates';
 import { hardSets } from './history';
 import { MUSCLES, type Muscle } from './muscles';
-import type { Exercise, Plan, Session } from './records';
+import type { Exercise, Goal, Plan, PlanItem, Session } from './records';
 import { formatNumber } from './text';
 import { goalInWeek, planWeek, weekAround } from './workout';
 
@@ -44,12 +44,17 @@ function doneSets(sessions: readonly Session[], exercises: Exercises, from: Day,
   return counts;
 }
 
+/** What the plan asks for on a weekday, when that is not simply its week. */
+export type GoalOn = (item: PlanItem, weekday: number) => Goal;
+
 /** The sets the plan asks for in one of its weeks. */
-function plannedSets(plan: Plan, exercises: Exercises, week: number): Counts {
+function plannedSets(plan: Plan, exercises: Exercises, week: number, goalOn: GoalOn = (item) => goalInWeek(item, week)): Counts {
   const counts: Counts = new Map();
-  for (const item of plan.days.flatMap((day) => day.items)) {
-    const exercise = exercises.get(item.exercise);
-    if (exercise) add(counts, exercise, goalInWeek(item, week).sets);
+  for (const { weekday, items } of plan.days) {
+    for (const item of items) {
+      const exercise = exercises.get(item.exercise);
+      if (exercise) add(counts, exercise, goalOn(item, weekday).sets);
+    }
   }
   return counts;
 }
@@ -74,7 +79,8 @@ export const muscleSets = (sessions: readonly Session[], exercises: Exercises, f
   perMuscle(doneSets(sessions, exercises, from, to), weeks);
 
 /** What the plan asks of each muscle in one of its weeks. */
-export const plannedMuscleSets = (plan: Plan, exercises: Exercises, week: number): MuscleSets[] => perMuscle(plannedSets(plan, exercises, week));
+export const plannedMuscleSets = (plan: Plan, exercises: Exercises, week: number, goalOn?: GoalOn): MuscleSets[] =>
+  perMuscle(plannedSets(plan, exercises, week, goalOn));
 
 export type WeekSets = { monday: Day; sets: Record<Muscle, number> };
 
@@ -89,11 +95,17 @@ export function weeklySets(sessions: readonly Session[], exercises: Exercises, t
 }
 
 /** All hard sets of the week around a day, whatever muscle they are for. */
-export function setsOfWeek(sessions: readonly Session[], plan: Plan | null, exercises: Exercises, day: Day): { done: number; planned: number } {
+export function setsOfWeek(
+  sessions: readonly Session[],
+  plan: Plan | null,
+  exercises: Exercises,
+  day: Day,
+  goalOn?: GoalOn,
+): { done: number; planned: number } {
   const days = weekAround(day);
   const week = plan && planWeek(plan, day);
   return {
     done: total(doneSets(sessions, exercises, days[0]!, days[6]!)),
-    planned: plan && week ? total(plannedSets(plan, exercises, week)) : 0,
+    planned: plan && week ? total(plannedSets(plan, exercises, week, goalOn)) : 0,
   };
 }

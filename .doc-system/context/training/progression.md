@@ -25,7 +25,7 @@ The bar is the highest target in the plan's weeks, so an early easy week does no
 
 ## The plan's weeks
 
-`weekGoals` lists each week's goal for this weekday. The list only shows when the target moves. Two sets of 5 to 8 every week say nothing new. A week counts as light at 65% of the fullest week's sets or less, over the whole plan (`isLightWeek`).
+`weekGoals` lists each week's goal for this weekday. The list only shows when the target moves. Two sets of 5 to 8 every week say nothing new. A week counts as light at 65% of the fullest week's sets or less, over the whole plan (`isLightWeek`). What else can be light is in [Light weeks](light-weeks.md).
 
 ## Steps of your own
 

@@ -38,7 +38,7 @@ export const likeOf = ({ entry, gym }: Setting, set: LoggedSet = {}): Like => ({
 /**
  * Today's weight: the same as last time, or one step more once every planned set reached
  * the top of the range. "Last time" is judged by its best set, so one light set does not
- * pull the weight down.
+ * pull the weight down. A light day keeps the weight.
  */
 export function targetKg(setting: Setting): { kg: number | undefined; up: boolean } {
   const { exercise, day, weights } = setting;
@@ -47,6 +47,7 @@ export function targetKg(setting: Setting): { kg: number | undefined; up: boolea
   const best = last && bestOf(last.sets, exercise, bodyKgOn(day, weights));
   if (!last || !best) return { kg: goal.kg, up: false };
   const kg = best.set.kg ?? 0;
+  if (setting.entry.light) return { kg, up: false };
   const needed = Math.max(goal.sets, last.entry.goal?.sets ?? 0, 1);
   const reached = last.sets.filter((set) => (set.kg ?? 0) >= kg && (set.reps ?? 0) >= goal.to).length;
   return reached >= needed ? { kg: kg + stepOf(exercise), up: true } : { kg, up: false };

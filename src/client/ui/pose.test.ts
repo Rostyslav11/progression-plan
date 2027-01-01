@@ -43,6 +43,23 @@ describe('the movements', () => {
     expect(startsOf(weights)[0]![0]).toBeCloseTo(end[0]! - 6, 0);
   });
 
+  it('keeps the back foot on the wall while the front knee bends', () => {
+    const footAt = (at: number) => startsOf(drawMove(MOVES['wall-deadlift'], at).far).at(-1);
+    expect(footAt(0)).toEqual(footAt(1));
+    const { shin, thigh } = MOVES['wall-deadlift'];
+    expect(shin[1] - thigh[1]).toBeLessThan(shin[0] - thigh[0] - 40);
+  });
+
+  it('opens both arms at the height of the forehead and brings the hands together, lower', () => {
+    const handsAt = (at: number) => startsOf(drawMove(MOVES['multi-fly'], at).weights);
+    const [[near, high], [far, high2]] = handsAt(0) as [[number, number], [number, number]];
+    const [[x, y], [x2, y2]] = handsAt(1) as [[number, number], [number, number]];
+    expect(far - near).toBeGreaterThan(80);
+    expect(Math.abs(high - high2)).toBeLessThan(12);
+    expect(Math.hypot(x2 - x, y2 - y)).toBeLessThan(10);
+    expect(y - high).toBeGreaterThan(50);
+  });
+
   it('draws a leg that cannot reach its place stretched out', () => {
     const picture = drawMove({ ...MOVES['split-squat'], other: { foot: [-400, 0] } }, 0);
     expect(picture.far).not.toContain('NaN');

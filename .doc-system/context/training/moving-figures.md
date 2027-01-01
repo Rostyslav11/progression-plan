@@ -20,7 +20,7 @@ For a skill with levels, `LEGS` in `which-move.ts` puts the legs where that leve
 
 ## Adding a movement
 
-Add two poses to `MOVES` and a rule that leads to them. `root` is the joint that stays in place: the hand on a bar, the foot on the floor. Small movements get a `zoom`. The tests draw every movement and check that it moves and fits. Whether it looks right only a person can tell, so look at it in the app.
+Add two poses to `MOVES` and a rule that leads to them. `root` is the joint that stays in place: the hand on a bar, the foot on the floor. Small movements get a `zoom`. `other` is a second leg that does something else, and `otherArm` a second arm, for a figure that is half turned to us. The tests draw every movement and check that it moves and fits. Whether it looks right only a person can tell, so look at it in the app.
 
 ## Movement on the screen
 

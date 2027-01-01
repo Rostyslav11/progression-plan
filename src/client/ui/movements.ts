@@ -37,6 +37,8 @@ export type SideMove = Gear & {
   wrist?: Turn;
   /** The other leg, when it does something else: how it turns, or where its foot stays and which way its toes point. */
   other?: { thigh: Turn; shin: Turn } | { foot: Place; toes?: number };
+  /** The other arm, when the figure is turned a little and both can be seen, with a cable of its own. */
+  otherArm?: { upper: Turn; fore: Turn; cable?: Place };
   /** Where a weight lies on the body. */
   load?: 'shoulder' | 'hip' | 'belt' | 'ankle' | 'sled' | undefined;
 };
@@ -114,6 +116,20 @@ export const MOVES = {
     cable: [86, -98],
     zoom: FACING_UPPER,
   },
+  // Standing at the machine and leaning in, half turned to us: wide at the height of the forehead, then down and together.
+  'multi-fly': {
+    root: 'foot',
+    shin: -98,
+    thigh: -66,
+    torso: 56,
+    upper: [-200, -66],
+    fore: [-222, -46],
+    otherArm: { upper: [24, -54], fore: [46, -60], cable: [84, -196] },
+    other: { foot: [-42, -2], toes: -20 },
+    holds: 'handle',
+    cable: [-76, -196],
+    scene: 'M-60 6H60',
+  },
   dip: { root: 'hand', torso: [82, 60], upper: [-90, -174], fore: [-90, -80], thigh: [-98, -108], shin: [-165, -178], load: 'belt', scene: 'M-20 4H20M0 4V60' },
   'handstand-push-up': { root: 'hand', torso: [-90, -80], upper: [-90, -168], fore: [-90, -76], thigh: [90, 94], shin: [90, 92], foot: 90, scene: FLOOR },
   pushdown: { ...STANDING, torso: 84, upper: -100, fore: [38, -80], holds: 'handle', cable: [50, -196], zoom: UPPER },
@@ -150,6 +166,18 @@ export const MOVES = {
   'romanian-deadlift': { root: 'foot', shin: [-90, -88], thigh: [-90, -70], torso: [88, 10], upper: -90, fore: -90, holds: 'plate', scene: FLOOR },
   deadlift: { root: 'foot', shin: [-90, -104], thigh: [-90, -38], torso: [88, 38], upper: -90, fore: -90, holds: 'plate', scene: FLOOR },
   'one-leg-deadlift': { root: 'foot', shin: [-90, -96], thigh: [-90, -76], torso: [88, 10], upper: -90, fore: -90, other: { thigh: [-96, -184], shin: [-104, -186] }, holds: 'dumbbell', scene: FLOOR },
+  // One foot in front, the other with its sole against the wall behind. The hips go back to the wall.
+  'wall-deadlift': {
+    root: 'foot',
+    shin: [-92, -106],
+    thigh: [-84, -46],
+    torso: [86, 8],
+    upper: -90,
+    fore: -90,
+    other: { foot: [-52, -20], toes: -88 },
+    holds: 'dumbbell',
+    scene: 'M-57 -150V6H44',
+  },
   'cable-kickback': { root: 'hip', torso: 68, upper: -40, fore: 5, thigh: [-76, -142], shin: [-88, -146], other: { thigh: -90, shin: -90 }, load: 'ankle', cable: [78, 84], scene: 'M-50 92H82M78 92V-44' },
   'leg-press': { ...PRESSING, scene: INCLINE },
   'one-leg-press': { ...PRESSING, other: { thigh: -8, shin: -92 }, scene: INCLINE },

@@ -19,6 +19,7 @@ describe('swapping an exercise', () => {
   it('offers what trains the same muscles, for today only', async () => {
     const { store } = await open('bench-press');
     expect(screen.getByText('These train the same muscles.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Dumbbell press/ }).querySelector('.moving-figure')).toBeTruthy();
     await tap(/Dumbbell press/);
     await tap('Swap for today');
     await waitFor(() => expect(names(store)).toEqual(['planche-hold', 'lever-raises', 'dumbbell-press', 'leg-press']));

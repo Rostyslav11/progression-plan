@@ -3,6 +3,7 @@ import { defaultGoal, draftSet } from '@/shared/target';
 import { goalText } from '@/shared/words';
 import { useQuery } from '../router';
 import { settingOf, useDay, useTraining, useWorkout } from '../training';
+import { ExerciseFigure } from '../ui/exercise-figure';
 import { Facts } from '../ui/facts';
 import { TargetMuscles, targetText } from '../ui/muscle-map';
 import { Progression } from '../ui/progression';
@@ -33,6 +34,9 @@ export function ExerciseScreen() {
   return (
     <main className="screen tall">
       <ScreenHead title={exercise.name} detail={targetText(exercise)} fallback={home} />
+      <div className="demo" data-skill={exercise.skill}>
+        <ExerciseFigure exercise={exercise} level={draftSet(setting).level} />
+      </div>
       <Facts setting={setting} set={draftSet(setting)} goalLine={goalText(goal, exercise)} top={goal.to} today="That day" />
       {(machine || entry.note) && <p className="note soft">{[machine?.name, machine?.setup, entry.note].filter(Boolean).join('. ')}</p>}
       <Progression {...{ training, session, entry, exercise }} />

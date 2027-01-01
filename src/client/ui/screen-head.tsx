@@ -9,15 +9,18 @@ type Props = {
   detail?: string | undefined;
   /** Where "back" leads when the app was opened right on this screen. */
   fallback: Route;
+  /** Stands before the title. */
+  figure?: ReactNode;
   children?: ReactNode;
 };
 
-export function ScreenHead({ title, detail, fallback, children }: Props) {
+export function ScreenHead({ title, detail, fallback, figure, children }: Props) {
   return (
     <header className="head">
       <button type="button" className="icon-button" aria-label="Back" onClick={() => goBack(fallback)}>
         <BackIcon />
       </button>
+      {figure}
       <div>
         <h1>{title}</h1>
         {detail && <small>{detail}</small>}

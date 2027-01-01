@@ -14,6 +14,7 @@ import { settingOf, useDay, useTraining, useWorkout, type Training, type Workout
 import { Choice } from '../ui/choice';
 import { Counter, TwoCounters } from '../ui/counter';
 import { asPast, Facts } from '../ui/facts';
+import { ExerciseFigure } from '../ui/exercise-figure';
 import { ChevronIcon, MinusIcon, PlusIcon, SwapIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
 import { TargetMuscles, targetText } from '../ui/muscle-map';
@@ -122,7 +123,13 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
 
   return (
     <main className="screen log">
-      <ScreenHead title={exercise.name} detail={targetText(exercise)} fallback={routeTo('/', { day: session.day })}>
+      <ScreenHead
+        title={exercise.name}
+        detail={targetText(exercise)}
+        fallback={routeTo('/', { day: session.day })}
+        // A skill with levels has its own big figure further down.
+        figure={!exercise.levels && <ExerciseFigure exercise={exercise} rounds={3} />}
+      >
         <ScreenLink to={routeTo('/swap', { day: session.day, entry: entry.id })} className="icon-button" aria-label="Swap or skip">
           <SwapIcon />
         </ScreenLink>

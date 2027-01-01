@@ -29,7 +29,7 @@ describe('today', () => {
     expect(next.textContent).toContain('2 × 6 s tuck');
     expect(next.textContent).toContain('then 1 × 6 s with a band');
     expect(next.textContent).toContain('Start');
-    expect(link(/Bench press/).textContent).toBe('42.5kgBench pressLast time 8 and 8 at 40 kg2 × 5–8');
+    expect(link(/Bench press/).textContent).toBe('Bench pressLast time 8 and 8 at 40 kg42.5 kg2 × 5–8');
     expect(link(/Leg press/).textContent).toContain('Leg Press. Last time 9 reps');
     expect(screen.queryByRole('link', { name: 'Finish workout' })).toBeNull();
   });

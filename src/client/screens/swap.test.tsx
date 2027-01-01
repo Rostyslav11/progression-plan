@@ -64,6 +64,28 @@ describe('adding an exercise', () => {
     await waitFor(() => expect(names(store)?.at(-1)).toBe('pull-ups'));
   });
 
+  it('finds a common one that was never used here, and puts it on the list', async () => {
+    const { store } = await open();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search exercises' }), 'squat');
+    expect(screen.queryByRole('heading', { name: 'Not in your list yet' })).toBeNull();
+    await tap(/^Goblet squat/);
+    // Not on the list yet, so there is nothing to delete from it.
+    expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+    await tap('Add it');
+    await waitFor(() => expect(names(store)?.at(-1)).toBe('goblet-squat'));
+    expect(store.get('exercise', 'goblet-squat')?.name).toBe('Goblet squat');
+  });
+
+  it('shows the own exercises first', async () => {
+    await open();
+    const title = screen.getByRole('heading', { name: 'Not in your list yet' });
+    const isBefore = (name: RegExp) => Boolean(title.compareDocumentPosition(screen.getByRole('button', { name })) & Node.DOCUMENT_POSITION_PRECEDING);
+    expect([isBefore(/^Pull-ups/), isBefore(/^Push-ups/)]).toEqual([true, false]);
+    // Typing the name of a common one does not offer to make it again.
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search exercises' }), 'push-ups');
+    expect(screen.queryByRole('button', { name: 'Create it' })).toBeNull();
+  });
+
   it('goes back to the list on a coming day, where there is nothing to log yet', async () => {
     const day = addDays(today, 1);
     const { store } = await renderTrained(<SwapScreen />, `/swap?day=${day}`);

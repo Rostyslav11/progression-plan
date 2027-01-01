@@ -48,7 +48,8 @@ const LIFTS: readonly Rule[] = [
   [/shoulder press|overhead press|military|arnold/, 'shoulder-press'],
   [/chest press|press machine/, 'chest-press'],
   [/incline.*press/, 'incline-press'],
-  [/bench press|dumbbell press|floor press|push-?ups?$/, 'bench-press'],
+  [/push-?ups?$/, 'push-up'],
+  [/bench press|dumbbell press|floor press/, 'bench-press'],
   [/(cable|standing).*(fly|flies|flye)/, 'cable-fly'],
   [/\b(fly|flies|flyes?)\b/, 'chest-fly'],
   [/cable.*(side|lateral) raise/, 'cable-side-raise'],
@@ -118,6 +119,8 @@ export function moveNameOf(exercise: Pick<Exercise, 'name' | 'skill' | 'muscles'
   if (exercise.skill) return firstOf(SKILLS[exercise.skill], name) ?? null;
   const known = firstOf(LIFTS, name);
   if (known) return known;
+  // Held still, so the crunch of its muscle would show the wrong thing.
+  if (/\bplank\b/.test(name)) return null;
   const shares = Object.entries(exercise.muscles ?? {}) as [Muscle, number][];
   const main = shares.sort((a, b) => b[1] - a[1])[0]?.[0] ?? BY_WORD.find(([words]) => words.test(name))?.[1];
   return (main && firstOf(BY_MUSCLE[main] ?? [], name)) ?? null;
@@ -154,7 +157,7 @@ export function moveOf(exercise: Pick<Exercise, 'name' | 'skill' | 'muscles' | '
   const move: Move = MOVES[name];
   if (exercise.levels && level && move.view !== 'front') return atLevel(move, level, exercise.skill === 'front-lever' ? -1 : 1);
   if (move.holds === 'plate' && /dumbbell/i.test(exercise.name)) return { ...move, holds: 'dumbbell' };
-  // Without a weight to log there is none on the belt either.
-  const isFree = move.view !== 'front' && move.load === 'belt' && exercise.measure !== 'weight';
+  // Without a weight to log there is none on the belt or the hips either.
+  const isFree = move.view !== 'front' && (move.load === 'belt' || move.load === 'hip') && exercise.measure !== 'weight';
   return isFree ? { ...move, load: undefined } : move;
 }

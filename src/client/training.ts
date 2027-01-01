@@ -9,6 +9,7 @@ import { currentGym, newSession, planDayOn, planWeek, removeEntry, sessionOn } f
 import type { Removed } from './removed';
 import { useQuery } from './router';
 import { useRecords, useServices, useToday } from './services';
+import type { Store } from './store';
 
 export type Training = {
   sessions: readonly Session[];
@@ -36,6 +37,11 @@ export function useTraining(): Training {
   const history = useMemo(() => buildHistory(sessions), [sessions]);
   const exercises = useMemo(() => new Map(list.map((item) => [item.id, item])), [list]);
   return { sessions, exercises, history, plan, machines, bands, weights, answers };
+}
+
+/** Puts a common exercise on the person's own list, once they use it. */
+export async function keepExercise(store: Store, { exercises }: Training, exercise: Exercise): Promise<void> {
+  if (!exercises.has(exercise.id)) await store.save('exercise', exercise.id, exercise);
 }
 
 /** The day in the address, or today. */

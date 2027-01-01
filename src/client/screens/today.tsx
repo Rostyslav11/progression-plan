@@ -461,6 +461,14 @@ function NothingPlanned({ day, today, training }: DayProps) {
   if (exercises.size === 0) {
     return (
       <>
+        <ScreenLink to="/plan" className="row link-row card-row">
+          <TodayIcon />
+          <span>
+            <b>Make your plan</b>
+            <small>Choose exercises for each day</small>
+          </span>
+          <ChevronIcon size={20} />
+        </ScreenLink>
         <ScreenLink to="/data" className="row link-row card-row">
           <FileIcon />
           <span>

@@ -96,6 +96,22 @@ describe('one weekday', () => {
     expect(itemIn(store, 2, 'pull-ups')).toMatchObject({ sets: [2, 2, 2, 1] });
   });
 
+  it('starts from common exercises, which become the person’s own once they are used', async () => {
+    window.history.replaceState(null, '', '/plan');
+    const { store } = await renderScreen(<PlanScreen />);
+    await tap('Start with an empty week');
+    await userEvent.click(await screen.findByRole('link', { name: /^Monday/ }));
+    await userEvent.click(screen.getByRole('link', { name: /Add an exercise/ }));
+    await userEvent.type(screen.getByRole('searchbox'), 'glutes');
+    expect(screen.queryByRole('button', { name: /^Bench press/ })).toBeNull();
+    await tap(/^Hip thrust/);
+    expect(store.list('exercise')).toEqual([]);
+    await tap('Add it');
+    await waitFor(() => expect(here()).toBe('/plan?weekday=1&exercise=hip-thrust'));
+    expect(store.get('exercise', 'hip-thrust')).toMatchObject({ name: 'Hip thrust', muscles: { glutes: 1 } });
+    expect(itemIn(store, 1, 'hip-thrust')).toBeTruthy();
+  });
+
   it('does not add the same exercise twice', async () => {
     await open('?weekday=1&add=1');
     await tap(/^Bench press/);

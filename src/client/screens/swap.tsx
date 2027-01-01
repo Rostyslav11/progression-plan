@@ -5,7 +5,7 @@ import { goalText } from '@/shared/words';
 import { addExercise, alternatives, doLater, isInPlan, skipEntry, swapExercise, swapInPlan, weekdayOf } from '@/shared/workout';
 import { navigate, useQuery } from '../router';
 import { useServices, useToday } from '../services';
-import { useDay, useTraining, useWorkout, type Training } from '../training';
+import { keepExercise, useDay, useTraining, useWorkout, type Training } from '../training';
 import { Choice } from '../ui/choice';
 import { ExerciseSearch, PickRow } from '../ui/exercise-search';
 import { PlusIcon, SearchIcon, SkipIcon, TimerIcon } from '../ui/icons';
@@ -39,8 +39,10 @@ export function SwapScreen() {
   const home = routeTo('/', { day });
 
   /** Makes the change, then opens the exercise that came in, if any. */
-  async function apply(edit: (session: Session) => Session, opens?: string) {
+  async function apply(edit: (session: Session) => Session, comesIn?: Exercise) {
+    const opens = comesIn?.id;
     try {
+      if (comesIn) await keepExercise(store, training, comesIn);
       const before = new Set(session.entries.map((item) => item.id));
       let added: string | undefined;
       await update((latest) => {
@@ -56,11 +58,11 @@ export function SwapScreen() {
   }
 
   async function confirm(exercise: Exercise) {
-    if (adding || !entry) return apply((latest) => addExercise(latest, exercise, history), exercise.id);
+    if (adding || !entry) return apply((latest) => addExercise(latest, exercise, history), exercise);
     if (scope === 'always' && canChangePlan) {
       await store.update('plan', 'app', (latest) => swapInPlan(latest ?? plan!, weekday, current, exercise, today));
     }
-    return apply((latest) => swapExercise(latest, entry.id, current, exercise, history), exercise.id);
+    return apply((latest) => swapExercise(latest, entry.id, current, exercise, history), exercise);
   }
 
   const label = adding ? (day > today ? 'Add it to this day' : 'Add it') : scope === 'always' && canChangePlan ? 'Swap from now on' : 'Swap for today';
@@ -122,7 +124,7 @@ export function SwapScreen() {
           <button type="button" className="button" onClick={() => void confirm(picked)}>
             {label}
           </button>
-          {isUnused(picked, training) && (
+          {exercises.has(picked.id) && isUnused(picked, training) && (
             <button type="button" className="text-button" onClick={() => void store.remove('exercise', picked.id).then(() => setPicked(null))}>
               Delete {picked.name} from the list
             </button>

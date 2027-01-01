@@ -10,6 +10,7 @@ describe('which movement an exercise is', () => {
   it.each([
     ['Bench press', 'bench-press'],
     ['Smith incline press', 'incline-press'],
+    ['Push-ups', 'push-up'],
     ['Weighted chin-ups', 'pull-up'],
     ['Weighted dips', 'dip'],
     ['Cable chest flies', 'cable-fly'],
@@ -48,6 +49,7 @@ describe('which movement an exercise is', () => {
     expect(named('Planche hold', { 'front-delts': 1 }, 'planche')).toBeNull();
     expect(named('Front lever pull-ups', undefined, 'front-lever')).toBe('lever-pull-up');
     expect(named('Front lever hold', undefined, 'front-lever')).toBeNull();
+    expect(named('Side plank', { core: 1 })).toBeNull();
     expect(named('One-arm handstand', undefined, 'handstand')).toBe('one-arm-handstand');
   });
 });
@@ -68,6 +70,8 @@ describe('how it is drawn', () => {
     expect(moveOf({ name: 'Bench press', measure: 'weight' })?.holds).toBe('plate');
     expect(moveOf({ name: 'Pull-ups', measure: 'weight' })).toBe(MOVES['pull-up']);
     expect(drawMove(moveOf({ name: 'Pull-ups', measure: 'reps' })!, 0).weights).toBe('');
+    expect(drawMove(moveOf({ name: 'Glute bridge', measure: 'reps' })!, 0).weights).toBe('');
+    expect(drawMove(moveOf({ name: 'Hip thrust', measure: 'weight' })!, 0).weights).not.toBe('');
   });
 
   it('has no picture for what it does not know', () => {

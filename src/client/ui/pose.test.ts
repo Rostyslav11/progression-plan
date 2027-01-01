@@ -35,6 +35,14 @@ describe('the movements', () => {
     expect(footAt(0.5)).toEqual(footAt(1));
   });
 
+  it('ties the cable of a kickback to the ankle, which it follows', () => {
+    const cableAt = (at: number) => drawMove(MOVES['cable-kickback'], at).lines;
+    expect(cableAt(0)).not.toBe(cableAt(1));
+    const { weights } = drawMove(MOVES['cable-kickback'], 1);
+    const end = cableAt(1).split('L')[1]!.split(' ').map(Number);
+    expect(startsOf(weights)[0]![0]).toBeCloseTo(end[0]! - 6, 0);
+  });
+
   it('draws a leg that cannot reach its place stretched out', () => {
     const picture = drawMove({ ...MOVES['split-squat'], other: { foot: [-400, 0] } }, 0);
     expect(picture.far).not.toContain('NaN');

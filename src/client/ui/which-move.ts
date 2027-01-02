@@ -55,6 +55,7 @@ const LIFTS: readonly Rule[] = [
   [/seated.*(leg|hamstring) curl/, 'seated-leg-curl'],
   [/(leg|hamstring) curl/, 'lying-leg-curl'],
   [/face pull/, 'face-pull'],
+  [/archer (pull(?![- ]?up)|row)|archer.*(cable|rear)|(cable|rear).*archer/, 'archer-pull'],
   [/rear delt|reverse fl/, 'rear-fly'],
   [/chin-?up|pull-?up/, 'pull-up'],
   [/\bdips?\b/, 'dip'],

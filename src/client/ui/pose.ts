@@ -86,9 +86,10 @@ function frontJoints(move: FrontMove, at: number): { right: Side; left: Side; he
       shoulder[0] + (isLeft ? -1 : 1) * between([from[0], to[0]], at),
       shoulder[1] + between([from[1], to[1]], at),
     ];
-    const elbow = move.reach ? reached(move.reach.elbow) : along(shoulder, part('upper'), LONG.upper);
+    const reach = own?.upper === undefined ? move.reach : undefined;
+    const elbow = reach ? reached(reach.elbow) : along(shoulder, part('upper'), LONG.upper);
     const { lever } = move;
-    const hand = lever ? along(pivotOf(lever.pivot, isLeft), mirrored(turn(lever.turn)), lever.long) : move.reach?.hand ? reached(move.reach.hand) : along(elbow, part('fore'), LONG.fore);
+    const hand = lever ? along(pivotOf(lever.pivot, isLeft), mirrored(turn(lever.turn)), lever.long) : reach?.hand ? reached(reach.hand) : along(elbow, part('fore'), LONG.fore);
     const hip = along(middle, across, HIPS);
     const knee = along(hip, part('thigh'), LONG.thigh);
     return { shoulder, elbow, hand, hip, knee, foot: along(knee, part('shin'), LONG.shin) };

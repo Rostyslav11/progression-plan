@@ -6,11 +6,13 @@ type Skill = NonNullable<Exercise['skill']>;
 
 const pathsOf = (skill: Skill, level: Level) => (skill === 'front-lever' ? LEVER : PLANCHE)[level];
 
-/** The big figure on the bar, with the band when there is one. */
+/** The big figure on the floor or under the bar, with the band when there is one. */
 export function Figure({ skill, level, bandColor }: { skill: Skill; level: Level; bandColor?: string | undefined }) {
   const { body, shorts, far, band } = pathsOf(skill, level);
+  const isHanging = skill === 'front-lever';
   return (
-    <svg viewBox={skill === 'front-lever' ? '-122 -6 206 100' : '-122 -98 206 100'} role="img" aria-label={LEVELS[level]} className="figure">
+    <svg viewBox={isHanging ? '-122 -12 206 104' : '-122 -94 206 104'} role="img" aria-label={LEVELS[level]} className="figure">
+      <path d={isHanging ? 'M-44 -3H84' : 'M-122 4H84'} className="figure-steel" />
       {far && <path d={far} className="figure-far" />}
       <path d={body} className="figure-body" />
       <path d={shorts} className="figure-shorts" />

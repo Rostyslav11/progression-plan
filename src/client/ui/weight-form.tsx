@@ -3,7 +3,7 @@ import { MAX_KG, MIN_KG, parseKg, stepKg } from '@/shared/bodyweight';
 import { formatLong, isDay, type Day } from '@/shared/dates';
 import type { BodyWeight } from '@/shared/records';
 import { useRecords, useServices, useToday } from '../services';
-import { MinusIcon, PlusIcon } from './icons';
+import { ChevronIcon, MinusIcon, PlusIcon } from './icons';
 
 const latestUpTo = (entries: readonly BodyWeight[], day: Day) =>
   entries.reduce<BodyWeight | null>((best, entry) => (entry.day <= day && (!best || entry.day > best.day) ? entry : best), null);
@@ -66,7 +66,10 @@ export function WeightForm({ day, onDay }: Props) {
     >
       <div className="weigh-day">
         <label className="day-pick">
-          <span aria-hidden="true">{day === today ? 'Today' : formatLong(day)}</span>
+          <span aria-hidden="true">
+            <ChevronIcon size={18} weight={2.4} />
+            {day === today ? 'Today' : formatLong(day)}
+          </span>
           <input type="date" aria-label="Day" value={day} max={today} onChange={(event) => changeDay(event.target.value)} />
         </label>
         {saved && (

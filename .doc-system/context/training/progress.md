@@ -3,7 +3,7 @@ name: progress
 description: Progress screens — up, steady, stalled, down and new flags (standingOf, overview), series, tired sets, /progress, /trend chart, /skills now and next, level ladder
 tags: [training, charts, calculations, fullstack]
 scope: fullstack
-last_updated: 01-01-2027
+last_updated: 02-01-2027
 ---
 
 # Progress
@@ -31,7 +31,7 @@ Low means more than 5% under the best, and at least one rep or two seconds. Two 
 - **Tired muscles.** An exercise that came after more sets for the same muscles is compared with days that were as tiring (`tired`). If it is only low against fresher days, it stays Steady with "when it came earlier".
 - **More weight than ever.** The one-rep formula favours many reps, so a heavier set with fewer reps does not count as weaker.
 
-Four counts at the top of `/progress` say how many exercises are in each group, and a tap goes to it.
+Four cards at the top of `/progress` say how many exercises are in each group, with a ring for the share of all, and a tap goes to it.
 
 Exercises not done for `ACTIVE_DAYS` move to a closed list at the end.
 
@@ -41,7 +41,7 @@ Exercises not done for `ACTIVE_DAYS` move to a closed list at the end.
 
 ## Charts
 
-`TrendChart` and `WeightChart` share `src/client/ui/chart.tsx`: plain SVG, the record or goal as the steel bar, touch or arrow keys to pick a day. Lifts show the estimated one-rep max, holds the longest one, the rest reps. A line marks where the plan began.
+`TrendChart` and `WeightChart` share `src/client/ui/chart.tsx`: plain SVG, the record or goal as a dashed line (`GoalLine`), touch or arrow keys to pick a day. Lifts show the estimated one-rep max, holds the longest one, the rest reps. A line marks where the plan began.
 
 ## Related Documentation
 

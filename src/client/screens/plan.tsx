@@ -131,13 +131,14 @@ function Week({ training, plan }: Props) {
   return (
     <>
       <ScreenHead title="Your plan" detail={`${plan.name}, week ${week} of ${plan.weeks}`} fallback="/more" />
-      <ul className="plan-days">
+      <ul className="group plan-days">
         {NUMBERS.map((weekday) => {
           const day = dayOf(plan, weekday);
           const isRest = !day || day.items.length === 0;
           return (
             <li key={weekday} aria-current={weekday === weekdayOf(today) ? 'date' : undefined}>
               <ScreenLink to={toDay(weekday)} className="row link-row">
+                <i aria-hidden="true">{WEEKDAYS[weekday]!.slice(0, 2)}</i>
                 <span>
                   <b>{WEEKDAYS[weekday]}</b>
                   <small>{isRest ? 'Rest' : day.title}</small>
@@ -239,7 +240,7 @@ function EditDay({ training, plan, change, weekday }: Props & { weekday: number 
       {hasItems ? (
         <>
           <label className="field">
-            Name of the workout
+            <span>Name of the workout</span>
             <input
               value={title}
               maxLength={80}
@@ -258,11 +259,9 @@ function EditDay({ training, plan, change, weekday }: Props & { weekday: number 
       ) : (
         <p>A rest day. Add an exercise to train on it.</p>
       )}
-      <ScreenLink to={toDay(weekday, { add: '1' })} className="row link-row add-row">
+      <ScreenLink to={toDay(weekday, { add: '1' })} className="button quiet">
         <PlusIcon size={22} />
-        <span>
-          <b>Add an exercise</b>
-        </span>
+        Add an exercise
       </ScreenLink>
       {hasItems && (
         <section aria-labelledby="other-day">
@@ -358,7 +357,7 @@ function EditItem({ plan, change, weekday, exercise, item }: Props & { weekday: 
   return (
     <>
       <ScreenHead title={exercise.name} detail={`Every ${name}`} fallback={toDay(weekday)} />
-      <div className="load-rows">
+      <div className="stack">
         {goal.minutes !== undefined && goal.sets === 0 ? (
           <Stepper label="Minutes" value={goal.minutes} most={MOST.minutes} onChange={(minutes) => set({ minutes })} />
         ) : (
@@ -385,7 +384,7 @@ function EditItem({ plan, change, weekday, exercise, item }: Props & { weekday: 
         )}
       </div>
       <label className="field">
-        Note
+        <span>Note</span>
         <textarea
           value={note}
           rows={2}

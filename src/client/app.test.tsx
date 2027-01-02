@@ -2,7 +2,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { formatLong, localDay } from '@/shared/dates';
+import { localDay } from '@/shared/dates';
 import { statusOf, stubMedia } from '@/test/render';
 import { ApiError, api } from './api';
 import { Store } from './store';
@@ -75,7 +75,7 @@ describe('opening the app', () => {
     vi.spyOn(api, 'status').mockResolvedValue(SAM);
     vi.spyOn(api, 'post').mockResolvedValue({ person: 'sam' });
     await userEvent.click(button);
-    expect(await screen.findByRole('heading', { name: formatLong(today).split(' ')[0] })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'No plan yet' })).toBeTruthy();
     expect(window.location.pathname + window.location.search).toBe('/');
   });
 
@@ -84,7 +84,7 @@ describe('opening the app', () => {
     vi.spyOn(api, 'status').mockRejectedValue(new ApiError('offline', ''));
     vi.spyOn(api, 'sync').mockRejectedValue(new ApiError('offline', ''));
     await openApp();
-    expect(await screen.findByRole('heading', { name: formatLong(today).split(' ')[0] })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'No plan yet' })).toBeTruthy();
     expect(api.status).not.toHaveBeenCalled();
   });
 

@@ -5,7 +5,7 @@ import type { Day } from '@/shared/dates';
 
 export const WIDTH = 350;
 export const HEIGHT = 232;
-export const PLOT = { left: 32, right: 342, top: 20, bottom: 200 };
+export const PLOT = { left: 36, right: 342, top: 20, bottom: 200 };
 
 export type Scale = { min: number; max: number; lines: number[]; y: (value: number) => number };
 
@@ -20,29 +20,32 @@ export function chartScale(values: readonly number[]): Scale {
   return { min, max, lines, y: (value) => PLOT.bottom - ((value - min) / (max - min)) * (PLOT.bottom - PLOT.top) };
 }
 
-export function Grid({ scale: { lines, y } }: { scale: Scale }) {
-  return lines.map((value) => (
-    <g key={value}>
-      <path d={`M${PLOT.left} ${y(value)}H${PLOT.right}`} className="chart-grid" />
-      <text x={PLOT.left - 8} y={y(value) + 4.5} textAnchor="end" className="chart-tick">
-        {value}
-      </text>
-    </g>
-  ));
-}
+/** More days than this stand too close for a column each. */
+const MOST_COLUMNS = 16;
 
-/** The bar to get over: a goal or a record. */
-export function SteelBar({ y, label, atLeft = false }: { y: number; label: string; atLeft?: boolean }) {
+/** The numbers at the side, and a soft column for each day. Many days get lines across instead. */
+export function Grid({ scale: { lines, y }, days }: { scale: Scale; days: readonly number[] }) {
+  const hasColumns = days.length <= MOST_COLUMNS;
   return (
     <>
-      <defs>
-        <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: 'var(--steel-1)' }} />
-          <stop offset=".55" style={{ stopColor: 'var(--steel-2)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--steel-3)' }} />
-        </linearGradient>
-      </defs>
-      <rect x={PLOT.left} y={y - 3} width={PLOT.right - PLOT.left} height={6} rx={3} fill="url(#steel)" />
+      {hasColumns && days.map((x) => <path key={x} d={`M${x} ${PLOT.top}V${PLOT.bottom}`} className="chart-column" />)}
+      {lines.map((value) => (
+        <g key={value}>
+          {!hasColumns && <path d={`M${PLOT.left} ${y(value)}H${PLOT.right}`} className="chart-grid" />}
+          <text x={PLOT.left - 9} y={y(value) + 5} textAnchor="end" className="chart-tick">
+            {value}
+          </text>
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** What to get over: a goal or a record. */
+export function GoalLine({ y, label, atLeft = false }: { y: number; label: string; atLeft?: boolean }) {
+  return (
+    <>
+      <path d={`M${PLOT.left} ${y}H${PLOT.right}`} className="chart-goal" />
       <text x={atLeft ? PLOT.left : PLOT.right} y={y - 10} textAnchor={atLeft ? 'start' : 'end'} className="chart-label">
         {label}
       </text>

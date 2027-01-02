@@ -5,11 +5,10 @@ import { themeScript } from '@/client/theme';
 import { APP_DESCRIPTION, APP_NAME } from '@/shared/app';
 import './globals.css';
 
-const archivo = localFont({
-  src: '../../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2',
-  weight: '100 900',
-  declarations: [{ prop: 'font-stretch', value: '62% 125%' }],
-  variable: '--font-archivo',
+const hostGrotesk = localFont({
+  src: '../../node_modules/@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2',
+  weight: '300 800',
+  variable: '--font-host-grotesk',
 });
 
 export const metadata: Metadata = {
@@ -31,7 +30,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // The script below sets the colours before React starts, so the two differ on purpose.
-    <html lang="en" data-theme="dark" className={archivo.variable} suppressHydrationWarning>
+    <html lang="en" data-theme="light" className={hostGrotesk.variable} suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {children}

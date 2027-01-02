@@ -4,6 +4,7 @@ import type { RecordKind } from '@/shared/records';
 import { compare, readFile, toFile, type Difference, type FileContent, type Item } from '@/shared/transfer';
 import { giveFile } from '../files';
 import { useServices } from '../services';
+import { FileIcon, ShareIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
 import { ScreenHead } from '../ui/screen-head';
 
@@ -71,6 +72,7 @@ export function DataScreen() {
         <h2>Load a file</h2>
         <p>Brings in your plan and past workouts. Loading the same file twice adds nothing twice.</p>
         <label className="button quiet file-button">
+          <FileIcon size={22} />
           Choose a file
           <input type="file" accept=".json,application/json" onChange={(event) => void open(event.target.files?.[0])} />
         </label>
@@ -114,6 +116,7 @@ export function DataScreen() {
         <h2>Save a copy</h2>
         <p>One file with everything, in case something goes wrong.</p>
         <button type="button" className="button quiet" onClick={() => void saveCopy()}>
+          <ShareIcon size={22} />
           Save a copy
         </button>
       </section>

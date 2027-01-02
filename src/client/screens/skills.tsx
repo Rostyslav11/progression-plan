@@ -10,7 +10,8 @@ import { fullSetText, shapeText } from '@/shared/words';
 import { useToday } from '../services';
 import { useTraining, type Training } from '../training';
 import { Choice } from '../ui/choice';
-import { HandstandFigure, MiniFigure } from '../ui/figure';
+import { ExerciseFigure } from '../ui/exercise-figure';
+import { MiniFigure } from '../ui/figure';
 import { ChevronIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
 import { MoveUps, upsNow } from '../ui/progression';
@@ -62,7 +63,7 @@ function SkillCard({ training, exercise, today }: { training: Training; exercise
   return (
     <li className="card" data-skill={exercise.skill}>
       <ScreenLink to={routeTo('/trend', { exercise: exercise.id })}>
-        {exercise.skill === 'handstand' ? <HandstandFigure /> : <MiniFigure skill={exercise.skill!} level={level} />}
+        <ExerciseFigure exercise={exercise} level={level} rounds={3} />
         <span>
           <b>{exercise.name}</b>
           {now && <small>{standing?.flag === 'new' ? now : `${now}. ${standing?.note}`}</small>}
@@ -102,7 +103,7 @@ function Ladder({ training }: { training: Training }) {
                 ))}
                 {bests.length === 0 && <small>{level === next ? 'Next' : 'Not logged'}</small>}
               </div>
-              {isNow && <span>Now</span>}
+              {isNow && <span className="badge">Now</span>}
             </li>
           );
         })}

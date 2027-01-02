@@ -13,7 +13,7 @@ it('sets the colours before anything is painted, and holds no personal data', ()
       <Page />
     </RootLayout>,
   );
-  expect(html).toMatch(/^<html lang="en" data-theme="dark" class="font"><head><\/head><body><script>\(function applyTheme/);
+  expect(html).toMatch(/^<html lang="en" data-theme="light" class="font"><head><\/head><body><script>\(function applyTheme/);
   expect(html).toContain('aria-busy="true"');
 });
 

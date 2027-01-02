@@ -167,6 +167,21 @@ export const SkipIcon = (props: Props) => (
     <path d="M6 5l9 7-9 7zM18 5v14" />
   </Icon>
 );
+export const PencilIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M5 19l1-4L16.500 4.500l3 3L9 18zM14 7l3 3" />
+  </Icon>
+);
+export const PlayIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M8 5.500l10 6.500-10 6.500z" />
+  </Icon>
+);
+export const BodyIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M12 6.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 9.500h12M10 9.500V21M14 9.500V21M10 15h4" />
+  </Icon>
+);
 export const FileIcon = (props: Props) => (
   <Icon {...props}>
     <path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5" />

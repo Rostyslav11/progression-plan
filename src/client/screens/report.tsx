@@ -99,20 +99,22 @@ function NewReport({ onLink }: { onLink: (link: SavedLink) => void }) {
         <Choice label="Period" options={PERIODS} value={period} onChange={setPeriod} />
         {weeks === null && <p className="note soft">This is long. Claude may stop before the oldest workouts.</p>}
       </section>
-      <section aria-labelledby="parts" className="list">
+      <section aria-labelledby="parts">
         <h2 id="parts">What goes in</h2>
-        <div className="row">
-          <span>
-            <b>Every set, records and trends</b>
-            <small>With your plan and sets per muscle</small>
-          </span>
-          <small>Always</small>
+        <div className="group">
+          <div className="row">
+            <span>
+              <b>Every set, records and trends</b>
+              <small>With your plan and sets per muscle</small>
+            </span>
+            <small>Always</small>
+          </div>
+          <Switch title="Body weight" detail="Weekly averages and your goal" isOn={bodyWeight} onChange={setBodyWeight} />
+          <Switch title="Your notes" detail="Pain and comments" isOn={notes} onChange={setNotes} />
         </div>
-        <Switch title="Body weight" detail="Weekly averages and your goal" isOn={bodyWeight} onChange={setBodyWeight} />
-        <Switch title="Your notes" detail="Pain and comments" isOn={notes} onChange={setNotes} />
       </section>
       <label className="field about">
-        What Claude should know
+        <span>What Claude should know</span>
         <textarea
           value={about}
           rows={3}
@@ -138,6 +140,7 @@ function NewReport({ onLink }: { onLink: (link: SavedLink) => void }) {
         Create link
       </button>
       <button type="button" className="text-button" onClick={() => void copy()}>
+        <CopyIcon size={20} />
         Copy the text without a link
       </button>
     </main>
@@ -188,14 +191,10 @@ function LiveLink({ link, onChange }: { link: SavedLink; onChange: (link: SavedL
 
   return (
     <main className="screen tall live-link">
-      <ScreenHead title="Your report link" fallback="/more" />
+      <ScreenHead title="Your report link" detail={`${link.period}, ${counted(link.opensLeft, 'open')} left`} fallback="/more" />
       <p className="time-left">
         Stops working in
         <b role="timer">{clock(secondsLeft)}</b>
-      </p>
-      <div aria-hidden="true" className="bar" />
-      <p>
-        {link.period}, {counted(link.opensLeft, 'open')} left
       </p>
       <p className="address">{link.url}</p>
       <button type="button" className="button" onClick={() => void copyText(link.url).then(setCopied)}>

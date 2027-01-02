@@ -8,7 +8,7 @@ import { useQuery } from '../router';
 import { useToday } from '../services';
 import { lastLevel, useTraining, type Training } from '../training';
 import { Choice } from '../ui/choice';
-import { ChevronIcon } from '../ui/icons';
+import { DownIcon, EqualIcon, PlusIcon, UpIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
 import { ExerciseFigure } from '../ui/exercise-figure';
 import { TargetMuscles, targetText } from '../ui/muscle-map';
@@ -17,6 +17,8 @@ import { ScreenHead } from '../ui/screen-head';
 import { TrendChart } from '../ui/trend-chart';
 
 const FLAGS: Record<Flag, string> = { up: 'Up', steady: 'Steady', stalled: 'Stalled', down: 'Down', new: 'New' };
+
+const ICONS: Record<Flag, typeof UpIcon> = { up: UpIcon, steady: EqualIcon, stalled: EqualIcon, down: DownIcon, new: PlusIcon };
 
 const QUARTER_DAYS = 91;
 const RANGES = [
@@ -45,6 +47,7 @@ function Trend({ training, exercise }: { training: Training; exercise: Exercise 
   const past = history.get(exercise.id)!;
   const all = useMemo(() => seriesOf(past, exercise, exercises, weights), [past, exercise, exercises, weights]);
   const standing = standingOf(past, exercise, exercises, weights);
+  const Flagged = ICONS[standing?.flag ?? 'new'];
   const [key, setKey] = useState<string | null>(null);
   const ups = upsNow(training, exercise, useToday());
   const series = all.find((item) => item.key === key) ?? all[0];
@@ -55,15 +58,22 @@ function Trend({ training, exercise }: { training: Training; exercise: Exercise 
         title={exercise.name}
         detail={targetText(exercise)}
         fallback="/progress"
-        figure={<ExerciseFigure exercise={exercise} level={lastLevel(training, exercise)} rounds={3} />}
       />
       {standing && (
-        <p className="standing-line">
-          <b>{FLAGS[standing.flag]}</b> {standing.note}
-        </p>
+        <section className="hero" aria-label="Now">
+          <div>
+            <p>
+              <Flagged size={18} weight={2.6} />
+              {FLAGS[standing.flag]}
+            </p>
+            <b>{fullSetText(standing.set, exercise)}</b>
+            <small>{standing.note}</small>
+          </div>
+          <ExerciseFigure exercise={exercise} level={lastLevel(training, exercise)} rounds={3} />
+        </section>
       )}
       {all.length > 1 && (
-        <div role="group" aria-label="Which way" className="bands">
+        <div role="group" aria-label="Which way" className="ways">
           {all.map((item) => (
             <button key={item.key} type="button" className="chip" aria-pressed={item === series} onClick={() => setKey(item.key)}>
               {shapeText(item.shape, bands) || (exercise.levels ? 'Level not known' : 'Side not known')}
@@ -107,16 +117,18 @@ function SeriesView({ training, exercise, series: { points } }: SeriesProps) {
     <>
       {lately.length > 1 && lately.length < points.length && <Choice label="How far back" options={RANGES} value={range} onChange={setRange} />}
       <section aria-labelledby="chart">
-        <h2 id="chart">{isLift ? 'Estimated one-rep max, kg' : exercise.measure === 'hold' ? 'Longest hold, seconds' : 'Best set, reps'}</h2>
-        <TrendChart
-          points={shown.map((item) => ({ day: item.day, value: valueOf(item, exercise) }))}
-          record={{ value: valueOf(record, exercise), label: `Record ${setText(record.best, exercise)}` }}
-          marks={marks}
-          picked={point.day}
-          onPick={setPicked}
-          today={today}
-          summary={`${exercise.name} from ${formatWithYear(shown[0]!.day, today)} to ${formatWithYear(shown.at(-1)!.day, today)}. Latest ${fullSetText(shown.at(-1)!.best, exercise)}, record ${fullSetText(record.best, exercise)}.`}
-        />
+        <div className="card">
+          <h2 id="chart">{isLift ? 'Estimated one-rep max, kg' : exercise.measure === 'hold' ? 'Longest hold, seconds' : 'Best set, reps'}</h2>
+          <TrendChart
+            points={shown.map((item) => ({ day: item.day, value: valueOf(item, exercise) }))}
+            record={{ value: valueOf(record, exercise), label: `Record ${setText(record.best, exercise)}` }}
+            marks={marks}
+            picked={point.day}
+            onPick={setPicked}
+            today={today}
+            summary={`${exercise.name} from ${formatWithYear(shown[0]!.day, today)} to ${formatWithYear(shown.at(-1)!.day, today)}. Latest ${fullSetText(shown.at(-1)!.best, exercise)}, record ${fullSetText(record.best, exercise)}.`}
+          />
+        </div>
         {isLift && exercise.bodyweight && (
           <p className="note soft">
             {weights.length > 0 ? 'With your body weight.' : 'This counts 75 kg of body weight. '}
@@ -125,7 +137,7 @@ function SeriesView({ training, exercise, series: { points } }: SeriesProps) {
         )}
         {shown.some((item) => item.session.estimated) && <p className="note soft">Dates from your old log are a guess.</p>}
       </section>
-      <section className="card" aria-live="polite">
+      <section aria-live="polite">
         <h2>{formatWithYear(point.day, today)}</h2>
         <dl className="details">
           <div>
@@ -143,11 +155,8 @@ function SeriesView({ training, exercise, series: { points } }: SeriesProps) {
             <dd>{after ?? 'Nothing, it came first'}</dd>
           </div>
         </dl>
-        <ScreenLink to={routeTo('/', { day: point.day })} className="row link-row">
-          <span>
-            <b>Open this workout</b>
-          </span>
-          <ChevronIcon size={20} />
+        <ScreenLink to={routeTo('/', { day: point.day })} className="button quiet">
+          Open this workout
         </ScreenLink>
       </section>
       <Records {...{ points, exercise, today }} />

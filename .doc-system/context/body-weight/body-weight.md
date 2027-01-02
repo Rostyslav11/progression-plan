@@ -3,7 +3,7 @@ name: body-weight
 description: Body weight — bodyweight and settings records, sevenDayAverage, weeklyChange, 0.6 kg a week warning, goal, WeightForm, WeightChart
 tags: [body-weight, charts, fullstack]
 scope: fullstack
-last_updated: 31-12-2026
+last_updated: 02-01-2027
 ---
 
 # Body weight
@@ -24,7 +24,7 @@ All in `src/shared/bodyweight.ts`.
 
 ## The chart
 
-`WeightChart` is plain SVG and shares its parts with the other [charts](../training/progress.md). The steel bar is the goal, which lives in the `settings` record. Touch or arrow keys read out one day. Averages use all entries, so the line does not start late at the edge of a shorter period.
+`WeightChart` is plain SVG and shares its parts with the other [charts](../training/progress.md). The dashed line is the goal, which lives in the `settings` record. Touch or arrow keys read out one day. Averages use all entries, so the line does not start late at the edge of a shorter period.
 
 ## Related Documentation
 

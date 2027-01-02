@@ -15,6 +15,6 @@ export async function makeIcons(source, outDir) {
   for (const { file, size } of ICONS) {
     const target = path.join(outDir, file);
     await mkdir(path.dirname(target), { recursive: true });
-    await sharp(svg, { density: 300 }).resize(size, size).flatten({ background: '#161211' }).png({ palette: true }).toFile(target);
+    await sharp(svg, { density: 300 }).resize(size, size).flatten({ background: '#EAEAEA' }).png({ palette: true }).toFile(target);
   }
 }

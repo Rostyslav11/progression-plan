@@ -3,7 +3,7 @@ import type { Band } from '@/shared/records';
 import { formatNumber, freeSlug, parseAmount, toSlug } from '@/shared/text';
 import { useServices } from '../services';
 import { useTraining } from '../training';
-import { DownIcon, UpIcon } from '../ui/icons';
+import { DownIcon, PlusIcon, UpIcon } from '../ui/icons';
 import { ScreenHead } from '../ui/screen-head';
 
 const COLOURS = [
@@ -54,7 +54,7 @@ export function BandsScreen() {
     <main className="screen tall">
       <ScreenHead title="Your bands" fallback="/more" />
       <p>Lightest first. Moving to a lighter band counts as progress.</p>
-      <ol className="band-list">
+      <ol className="group band-list">
         {bands.map((band, index) => (
           <li key={band.id}>
             <i aria-hidden="true" style={{ background: band.color }} />
@@ -81,7 +81,10 @@ export function BandsScreen() {
         ))}
       </ol>
       <section>
-        <h2>Add a band</h2>
+        <div className="list-head">
+          <h2>Add a band</h2>
+          <small>{colour.name}</small>
+        </div>
         <div role="group" aria-label="Colour" className="colours">
           {COLOURS.map((item) => (
             <button key={item.name} type="button" aria-label={item.name} aria-pressed={item === colour} onClick={() => setColour(item)}>
@@ -95,6 +98,7 @@ export function BandsScreen() {
         </label>
       </section>
       <button type="button" className="button push-down" onClick={add}>
+        <PlusIcon size={22} />
         Add {colour.name.toLowerCase()} band
       </button>
     </main>

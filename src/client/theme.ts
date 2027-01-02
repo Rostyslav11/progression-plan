@@ -2,8 +2,8 @@ import { GROUND } from '@/shared/app';
 
 export type Theme = 'dark' | 'light' | 'phone';
 export const THEMES: { value: Theme; label: string }[] = [
-  { value: 'dark', label: 'Dark' },
   { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
   { value: 'phone', label: 'Automatic' },
 ];
 
@@ -11,7 +11,7 @@ const KEY = 'theme';
 
 export function readTheme(): Theme {
   const saved = localStorage.getItem(KEY);
-  return saved === 'light' || saved === 'phone' ? saved : 'dark';
+  return saved === 'dark' || saved === 'phone' ? saved : 'light';
 }
 
 /** Runs before the first paint, so it stands alone: nothing from this module may be used inside. */
@@ -20,10 +20,10 @@ export function applyTheme(key: string, ground: { dark: string; light: string })
   try {
     saved = localStorage.getItem(key);
   } catch {
-    // Storage can be blocked. Dark it is.
+    // Storage can be blocked. Light it is.
   }
-  const phoneIsLight = window.matchMedia('(prefers-color-scheme: light)').matches;
-  const mode = saved === 'light' || (saved === 'phone' && phoneIsLight) ? 'light' : 'dark';
+  const phoneIsDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const mode = saved === 'dark' || (saved === 'phone' && phoneIsDark) ? 'dark' : 'light';
   document.documentElement.dataset.theme = mode;
   let meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) {

@@ -42,7 +42,7 @@ import { navigate } from '../router';
 import { useRecords, useServices, useToday } from '../services';
 import { settingOf, takeOut, useDay, useTraining, useWorkout, type Training, type Workout } from '../training';
 import { ExerciseFigure } from '../ui/exercise-figure';
-import { CheckIcon, ChevronIcon, CloseIcon, FileIcon, MoonIcon, PhoneIcon, PlusIcon, ScaleIcon, SkipIcon, TodayIcon, UndoIcon } from '../ui/icons';
+import { BodyIcon, CheckIcon, ChevronIcon, CloseIcon, FileIcon, MoonIcon, PencilIcon, PhoneIcon, PlusIcon, ScaleIcon, SkipIcon, TodayIcon, UndoIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
 import { SortList } from '../ui/sort-list';
 import { WeekStrip } from '../ui/week-strip';
@@ -74,117 +74,166 @@ export function TodayScreen() {
     );
   const change = (edit: (session: Session) => Session) => run(workout.update(edit));
 
+  const inWeek = weekAround(today).includes(day);
+  const next = !isFuture && !session.finished && !session.estimated ? nextEntry(session) : null;
+  const isUnderWay = hasSets(session) && !session.estimated && !session.finished;
+  // A day that is skipped as a whole comes back as a whole.
+  const onSkip = canSkip && !skipped ? (entry: Entry) => change((latest) => (entry.skipped ? bringBack : skipEntry)(latest, entry.id)) : null;
+  const list = { session, training, canLog: !isFuture, next, onSkip };
+
   return (
-    <main className="screen">
-      <Header day={day} today={today} plan={plan} estimated={session.estimated} />
+    <main className="screen today">
+      <Header day={day} today={today} plan={plan} estimated={session.estimated} title={isEmpty ? emptyTitle(day, today, training) : session.title} />
       <WeekStrip day={day} today={today} training={training} />
       {isToday && !editing && !skipped && !hasSets(session) && !isEasy && <DeloadReminder today={today} training={training} />}
+      {!isEmpty && skipped && !editing && (
+        <div role="status" className="card skipped-note">
+          <SkipIcon size={22} />
+          <b>Day skipped</b>
+          <button type="button" className="chip strong" onClick={() => change(bringAllBack)}>
+            <UndoIcon size={18} />
+            Bring it back
+          </button>
+        </div>
+      )}
+      {problem && (
+        <p className="warn" role="alert">
+          This phone could not store it. Try again.
+        </p>
+      )}
+      {!isEmpty && !editing && !skipped && <LightNote training={training} session={session} />}
+      {isUnderWay && !editing && <WorkoutProgress session={session} next={next && routeTo('/log', { day, entry: next.id })} />}
+      {next && !editing && <NextUp {...list} entry={next} />}
+      {isFuture && !isEmpty && !editing && !skipped && <DoToday day={day} today={today} training={training} />}
+      {!editing && (
+        <div className="day-actions">
+          <FirstAction day={day} today={today} />
+          {!isEmpty && canDeload && (
+            <button type="button" aria-pressed={isEasy} onClick={() => run(setDeload(store, training, session, !isEasy))}>
+              <i>{isEasy ? <CheckIcon size={24} weight={2.6} /> : <MoonIcon size={24} />}</i>
+              Deload day
+            </button>
+          )}
+          {!isEmpty && canSkipDay && (
+            <button type="button" onClick={() => change(skipAll)}>
+              <i>
+                <SkipIcon size={24} />
+              </i>
+              Skip day
+            </button>
+          )}
+          {!isEmpty && (
+            <button type="button" onClick={() => setEditing(true)}>
+              <i>
+                <PencilIcon size={24} />
+              </i>
+              Edit
+            </button>
+          )}
+        </div>
+      )}
       {isEmpty ? (
         <NothingPlanned day={day} today={today} training={training} />
       ) : (
         <section className="workout">
-          <div className="list-head">
-            <h2>{session.title}</h2>
-            <button type="button" className="text-button" aria-pressed={editing} onClick={() => setEditing(!editing)}>
-              {editing ? 'Done' : 'Edit'}
-            </button>
-          </div>
-          {hasSets(session) && !session.estimated && !session.finished && !editing && <WorkoutProgress session={session} />}
-          {(canDeload || canSkipDay) && (
-            <div className="day-actions">
-              {canDeload && (
-                <button type="button" className="chip" aria-pressed={isEasy} onClick={() => run(setDeload(store, training, session, !isEasy))}>
-                  {isEasy ? <CheckIcon size={18} weight={2.6} /> : <MoonIcon size={18} />}
-                  Deload day
+          {editing ? (
+            <>
+              <div className="list-head">
+                <h2>Put in order</h2>
+                <button type="button" className="chip strong" onClick={() => setEditing(false)}>
+                  <CheckIcon size={18} weight={2.6} />
+                  Done
                 </button>
-              )}
-              {canSkipDay && (
-                <button type="button" className="chip" onClick={() => change(skipAll)}>
-                  <SkipIcon size={18} />
-                  Skip day
-                </button>
-              )}
-            </div>
+              </div>
+              <EditEntries workout={workout} training={training} />
+            </>
+          ) : (
+            <>
+              {next && session.entries.length > 1 && <h2>{hasSets(session) ? 'The workout' : 'After that'}</h2>}
+              <Entries {...list} />
+              <AddExercise day={day} />
+            </>
           )}
-          {skipped && !editing && (
-            <div role="status" className="row skipped-note">
-              <SkipIcon size={20} />
-              <b>Day skipped</b>
-              <button type="button" className="chip" onClick={() => change(bringAllBack)}>
-                Bring it back
-              </button>
-            </div>
-          )}
-          {problem && (
-            <p className="warn" role="alert">
-              This phone could not store it. Try again.
-            </p>
-          )}
-          {!editing && !skipped && <LightNote training={training} session={session} />}
-          {isFuture && !editing && !skipped && <DoToday day={day} today={today} training={training} />}
-          {editing ? <EditEntries workout={workout} training={training} /> : (
-            <Entries
-              session={session}
-              training={training}
-              canLog={!isFuture}
-              // A day that is skipped as a whole comes back as a whole.
-              onSkip={canSkip && !skipped ? (entry) => change((latest) => (entry.skipped ? bringBack : skipEntry)(latest, entry.id)) : null}
-            />
-          )}
-          <ScreenLink to={routeTo('/swap', { day })} className="row link-row add-row">
-            <PlusIcon size={22} />
-            <span>
-              <b>Add an exercise</b>
-            </span>
-          </ScreenLink>
           {hasSets(session) && !editing && (
-            <ScreenLink to={routeTo('/done', { day })} className={nextEntry(session) || session.finished ? 'button quiet' : 'button'}>
+            <ScreenLink to={routeTo('/done', { day })} className={next || session.finished ? 'button quiet' : 'button'}>
               {session.finished ? 'See how it went' : 'Finish workout'}
             </ScreenLink>
           )}
         </section>
       )}
-      {weekAround(today).includes(day) && !editing && <WeekSets training={training} today={today} />}
-      {isToday && <InstallHint />}
+      {!editing && (
+        <div className="group">
+          {inWeek && <WeekSets training={training} today={today} />}
+          {isToday && <InstallHint />}
+        </div>
+      )}
       <UndoRemove workout={workout} training={training} />
     </main>
   );
 }
 
-function Header({ day, today, plan, estimated }: { day: Day; today: Day; plan: Plan | null; estimated: true | undefined }) {
-  const weight = useRecords('bodyweight').find((item) => item.day === today);
-  const [weekday, ...date] = formatLong(day).split(' ');
+/** What stands over a day without a workout. */
+function emptyTitle(day: Day, today: Day, { plan, exercises }: Training): string {
+  if (day > today) return 'Nothing planned for this day';
+  if (day < today) return 'Nothing logged on this day';
+  return plan && exercises.size > 0 ? 'Rest day' : 'No plan yet';
+}
+
+type HeaderProps = { day: Day; today: Day; plan: Plan | null; estimated: true | undefined; title: string };
+
+/** The workout by its name, under the day it is for. The day opens the phone's own calendar. */
+function Header({ day, today, plan, estimated, title }: HeaderProps) {
   const week = plan && planWeek(plan, day);
   const year = day.slice(0, 4) === today.slice(0, 4) ? '' : ` ${day.slice(0, 4)}`;
   const details = [estimated && 'date is a guess', week && plan.weeks > 1 && !estimated && `week ${week} of ${plan.weeks}`].filter(Boolean);
   return (
-    <header className="top">
-      <div>
-        <h1>{weekday}</h1>
-        <label className="date-pick">
-          <span aria-hidden="true">
-            {[date.join(' ') + year, ...details].join(', ')}
-            <ChevronIcon size={16} weight={2.4} />
-          </span>
-          <input
-            type="date"
-            aria-label="Go to a day"
-            value={day}
-            onChange={(event) => isDay(event.target.value) && navigate(routeTo('/', { day: event.target.value }), { replace: true })}
-          />
-        </label>
-      </div>
-      {day === today ? (
-        <ScreenLink to="/weight" className="chip">
-          <ScaleIcon size={20} />
-          {weight ? `${weight.kg.toFixed(1)} kg` : 'Weigh in'}
-        </ScreenLink>
-      ) : (
-        <ScreenLink to="/" replace className="chip">
-          Today
-        </ScreenLink>
-      )}
+    <header className="day-head">
+      <label className="date-pick">
+        <span aria-hidden="true">
+          {[formatLong(day) + year, ...details].join(', ')}
+          <ChevronIcon size={16} weight={2.4} />
+        </span>
+        <input
+          type="date"
+          aria-label="Go to a day"
+          value={day}
+          onChange={(event) => isDay(event.target.value) && navigate(routeTo('/', { day: event.target.value }), { replace: true })}
+        />
+      </label>
+      <h1>{title}</h1>
     </header>
+  );
+}
+
+/** Weighing in today, or the way back to today from another day. */
+function FirstAction({ day, today }: { day: Day; today: Day }) {
+  const weight = useRecords('bodyweight').find((item) => item.day === today);
+  if (day !== today) {
+    return (
+      <ScreenLink to="/" replace>
+        <i>
+          <TodayIcon size={24} />
+        </i>
+        Today
+      </ScreenLink>
+    );
+  }
+  return (
+    <ScreenLink to="/weight">
+      <i>
+        <ScaleIcon size={24} />
+      </i>
+      {weight ? `${weight.kg.toFixed(1)} kg` : 'Weigh in'}
+    </ScreenLink>
+  );
+}
+
+function AddExercise({ day }: { day: Day }) {
+  return (
+    <ScreenLink to={routeTo('/swap', { day })} className="button quiet dashed">
+      <PlusIcon size={22} />
+      Add an exercise
+    </ScreenLink>
   );
 }
 
@@ -192,42 +241,37 @@ type EntriesProps = {
   session: Session;
   training: Training;
   canLog: boolean;
+  /** The one to do now, which has a card of its own. */
+  next: Entry | null;
   /** Skips an exercise, or brings it back. Null when this list only looks back. */
   onSkip: ((entry: Entry) => void) | null;
 };
 
-function Entries({ session, training, canLog, onSkip }: EntriesProps) {
-  const next = canLog && !session.finished && !session.estimated ? nextEntry(session) : null;
+const canBeSkipped = (entry: Entry) => !entry.unsure && entry.sets.length === 0 && !entry.closed;
+
+function Entries({ session, training, canLog, next, onSkip }: EntriesProps) {
   return (
     <ul className="entries-list">
       {session.entries.map((entry) => {
         const exercise = training.exercises.get(entry.exercise);
+        if (entry === next && exercise) return null;
         if (!exercise) {
           return (
-            <li key={entry.id} className="entry">
-              <span className="load">?</span>
-              <span>
+            <li key={entry.id}>
+              <span className="entry">
                 <b>{entry.exercise.replaceAll('-', ' ')}</b>
               </span>
             </li>
           );
         }
-        const row = { session, entry, exercise, training };
-        const content = entry === next ? <NextUp {...row} /> : <EntryRow {...row} />;
         return (
           <li key={entry.id}>
-            <ScreenLink
-              to={routeTo(canLog ? '/log' : '/exercise', { day: session.day, entry: entry.id })}
-              className={entry === next ? 'next-up' : 'entry'}
-              data-skill={exercise.skill}
-              data-state={entryState(entry)}
-            >
-              {content}
+            <ScreenLink to={routeTo(canLog ? '/log' : '/exercise', { day: session.day, entry: entry.id })} className="entry" data-state={entryState(entry)}>
+              <EntryRow {...{ session, entry, exercise, training }} />
             </ScreenLink>
-            {onSkip && !entry.unsure && entry.sets.length === 0 && !entry.closed && (
-              <button type="button" className="skip" aria-label={`${entry.skipped ? 'Bring back' : 'Skip'} ${exercise.name}`} onClick={() => onSkip(entry)}>
+            {onSkip && canBeSkipped(entry) && (
+              <button type="button" className="round small" aria-label={`${entry.skipped ? 'Bring back' : 'Skip'} ${exercise.name}`} onClick={() => onSkip(entry)}>
                 {entry.skipped ? <UndoIcon size={20} /> : <SkipIcon size={20} />}
-                {entry === next && 'Skip this one'}
               </button>
             )}
           </li>
@@ -279,7 +323,8 @@ function WeekSets({ training, today }: { training: Training; today: Day }) {
   const { done, planned } = setsOfWeek(sessions, plan, exercises, today, goalsInWeekOf(training, today));
   if (done + planned === 0) return null;
   return (
-    <ScreenLink to="/muscles" className="row link-row week-sets">
+    <ScreenLink to="/muscles" className="row link-row">
+      <BodyIcon />
       <span>
         <b>Sets per muscle this week</b>
         <small>{planned > 0 ? `${formatNumber(done)} of ${formatNumber(planned)} sets done` : `${formatNumber(done)} sets done`}</small>
@@ -328,22 +373,32 @@ function EditEntries({ workout, training }: EditProps) {
       {plan && isOwn && (
         <button
           type="button"
-          className="text-button keep-order"
+          className="text-button"
           onClick={() => void store.update('plan', 'app', (latest) => orderInPlan(latest ?? plan, session, today)).then(() => setIsKept(true))}
         >
+          <CheckIcon size={18} weight={2.6} />
           Use this order every {weekday}
         </button>
       )}
-      {plan && (
-        <ScreenLink to={routeTo('/plan', { weekday: String(weekdayOf(session.day)) })} className="row link-row add-row">
-          <TodayIcon />
+      {isKept && !isOwn && <p className="note soft">Every {weekday} has this order now.</p>}
+      <div className="group">
+        {plan && (
+          <ScreenLink to={routeTo('/plan', { weekday: String(weekdayOf(session.day)) })} className="row link-row">
+            <TodayIcon />
+            <span>
+              <b>Change every {weekday}</b>
+            </span>
+            <ChevronIcon size={20} />
+          </ScreenLink>
+        )}
+        <ScreenLink to={routeTo('/swap', { day: session.day })} className="row link-row">
+          <PlusIcon />
           <span>
-            <b>Change every {weekday}</b>
+            <b>Add an exercise</b>
           </span>
           <ChevronIcon size={20} />
         </ScreenLink>
-      )}
-      {isKept && !isOwn && <p className="note soft">Every {weekday} has this order now.</p>}
+      </div>
     </>
   );
 }
@@ -387,6 +442,7 @@ function UndoRemove({ workout, training }: EditProps) {
             : sets > 0 && `With ${sets === 1 ? '1 set' : `${sets} sets`}`}
       </p>
       <button type="button" className="chip" onClick={() => void run(undo(), null)}>
+        <UndoIcon size={18} />
         Undo
       </button>
       {plan && exercise && !planBefore && isInPlan(plan, weekday, exercise.id) && (
@@ -431,20 +487,17 @@ function EntryRow(props: RowProps) {
       <ExerciseFigure exercise={exercise} level={levelOf(props)} rounds={ROW_ROUNDS} />
       <span>
         <b>{exercise.name}</b>
+        {(kg !== undefined || amount) && <span className="entry-amount">{[kg !== undefined && `${formatNumber(kg)} kg`, amount].filter(Boolean).join(', ')}</span>}
         {state === 'open' && !entry.unsure ? (
           <>
             <small>{lastText(props)}</small>
             {machine && <small>{machine}</small>}
           </>
         ) : (
-          <small className={entry.unsure ? 'warn' : undefined}>{detail}</small>
+          detail && <small className={entry.unsure ? 'warn' : undefined}>{detail}</small>
         )}
       </span>
-      <span className="entry-amount">
-        {kg !== undefined && <b>{formatNumber(kg)} kg</b>}
-        {amount && (kg === undefined ? <b>{amount}</b> : <small>{amount}</small>)}
-      </span>
-      {state === 'done' && <CheckIcon size={20} weight={2.6} />}
+      {state === 'done' && <CheckIcon size={22} weight={2.6} />}
     </>
   );
 }
@@ -463,31 +516,37 @@ function goalLines(goal: Goal, exercise: Exercise, level: string | undefined, kg
   return [goalText({ ...goal, sets: free }, exercise) + name, `then ${goalText({ ...goal, sets: goal.sets - free }, exercise)} with a band`];
 }
 
-function NextUp(props: RowProps) {
-  const { session, entry, exercise, training } = props;
+/** The exercise to do now. The whole card starts it, apart from the button that skips it. */
+function NextUp({ session, training, entry, onSkip }: EntriesProps & { entry: Entry }) {
+  const exercise = training.exercises.get(entry.exercise);
+  if (!exercise) return null;
+  const row = { session, entry, exercise, training };
   const setting = settingOf(training, session, entry, exercise);
   const { level } = draftSet(setting);
   const lines = entry.goal ? goalLines(entry.goal, exercise, exercise.levels && level && LEVELS[level], targetKg(setting).kg) : [];
+  const skip = onSkip && canBeSkipped(entry) ? onSkip : null;
   return (
-    <>
-      <span className="next-top">
-        <span>
-          <b>{exercise.name}</b>
-          {lines.map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </span>
-        <ExerciseFigure exercise={exercise} level={levelOf(props)} />
-      </span>
-      <i aria-hidden="true" className="bar" />
-      <span className="next-foot">
-        <small>{lastText(props)}</small>
-        <span className="next-go">
-          {entry.sets.length > 0 ? 'Go on' : 'Start'}
-          <ChevronIcon size={18} weight={2.6} />
-        </span>
-      </span>
-    </>
+    <section className="next" aria-label="Next" data-skip={skip !== null}>
+      <ScreenLink to={routeTo('/log', { day: session.day, entry: entry.id })} className="next-up">
+        <svg viewBox="0 0 120 120" aria-hidden="true" className="next-rings">
+          <circle cx="110" cy="10" r="34" />
+          <circle cx="110" cy="10" r="52" />
+          <circle cx="110" cy="10" r="70" />
+        </svg>
+        <ExerciseFigure exercise={exercise} level={levelOf(row)} />
+        <b>{exercise.name}</b>
+        {lines.map((line) => (
+          <span key={line}>{line}</span>
+        ))}
+        <small>{lastText(row)}</small>
+        <span className="next-go">{entry.sets.length > 0 ? 'Go on' : 'Start'}</span>
+      </ScreenLink>
+      {skip && (
+        <button type="button" className="next-skip" aria-label={`Skip ${exercise.name}`} onClick={() => skip(entry)}>
+          Skip this one
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -524,26 +583,28 @@ function NothingPlanned({ day, today, training }: DayProps) {
   const [choosing, setChoosing] = useState(false);
   const start = useStart(today, training);
   const { plan, exercises } = training;
-  if (day !== today) return <p className="empty">{day > today ? 'Nothing planned for this day' : 'Nothing logged on this day'}</p>;
+  if (day !== today) return null;
   if (exercises.size === 0) {
     return (
       <>
-        <ScreenLink to="/plan" className="row link-row card-row">
-          <TodayIcon />
-          <span>
-            <b>Make your plan</b>
-            <small>Choose exercises for each day</small>
-          </span>
-          <ChevronIcon size={20} />
-        </ScreenLink>
-        <ScreenLink to="/data" className="row link-row card-row">
-          <FileIcon />
-          <span>
-            <b>Load your training</b>
-            <small>Your plan and past workouts, from a file</small>
-          </span>
-          <ChevronIcon size={20} />
-        </ScreenLink>
+        <div className="group">
+          <ScreenLink to="/plan" className="row link-row">
+            <TodayIcon />
+            <span>
+              <b>Make your plan</b>
+              <small>Choose exercises for each day</small>
+            </span>
+            <ChevronIcon size={20} />
+          </ScreenLink>
+          <ScreenLink to="/data" className="row link-row">
+            <FileIcon />
+            <span>
+              <b>Load your training</b>
+              <small>Your plan and past workouts, from a file</small>
+            </span>
+            <ChevronIcon size={20} />
+          </ScreenLink>
+        </div>
         <button type="button" className="button quiet" onClick={() => void start(null)}>
           Start an empty workout
         </button>
@@ -551,29 +612,30 @@ function NothingPlanned({ day, today, training }: DayProps) {
     );
   }
   return (
-    <section>
-      <div className="card">
-        <h2>{plan ? 'Rest day' : 'No plan yet'}</h2>
-        <p>{plan ? 'Nothing is planned for today.' : 'You can still log a workout.'}</p>
-      </div>
+    <section className="workout">
+      <p className="soft">{plan ? 'Nothing is planned for today.' : 'You can still log a workout.'}</p>
       {plan && (
         <button type="button" className="button quiet" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
           Do another day’s workout
         </button>
       )}
-      {choosing &&
-        plan?.days
-          .filter((item) => item.items.length > 0)
-          .map((item) => (
-            <button key={item.weekday} type="button" className="row link-row pick-row" onClick={() => void start(item)}>
-              <span>
-                <b>{item.title}</b>
-                <small>{WEEKDAYS[item.weekday]}</small>
-              </span>
-              <ChevronIcon size={20} />
-            </button>
-          ))}
-      <button type="button" className="text-button" onClick={() => void start(null)}>
+      {choosing && plan && (
+        <div className="group">
+          {plan.days
+            .filter((item) => item.items.length > 0)
+            .map((item) => (
+              <button key={item.weekday} type="button" className="row link-row" onClick={() => void start(item)}>
+                <span>
+                  <b>{item.title}</b>
+                  <small>{WEEKDAYS[item.weekday]}</small>
+                </span>
+                <ChevronIcon size={20} />
+              </button>
+            ))}
+        </div>
+      )}
+      <button type="button" className="button quiet" onClick={() => void start(null)}>
+        <PlusIcon size={22} />
         Start an empty workout
       </button>
     </section>

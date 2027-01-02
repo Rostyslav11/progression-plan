@@ -34,7 +34,7 @@ export function ExerciseScreen() {
   return (
     <main className="screen tall">
       <ScreenHead title={exercise.name} detail={targetText(exercise)} fallback={home} />
-      <div className="demo" data-skill={exercise.skill}>
+      <div className="card demo">
         <ExerciseFigure exercise={exercise} level={draftSet(setting).level} />
       </div>
       <Facts setting={setting} set={draftSet(setting)} goalLine={goalText(goal, exercise)} top={goal.to} today="That day" />

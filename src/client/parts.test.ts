@@ -78,29 +78,29 @@ describe('colours', () => {
   const bar = () => document.querySelector('meta[name="theme-color"]')?.getAttribute('content');
   beforeEach(() => localStorage.clear());
 
-  it('is dark unless chosen otherwise', () => {
-    stubMedia('(prefers-color-scheme: light)');
+  it('is light unless chosen otherwise', () => {
+    stubMedia('(prefers-color-scheme: dark)');
     run();
-    expect([document.documentElement.dataset.theme, bar(), readTheme()]).toEqual(['dark', GROUND.dark, 'dark']);
-    setTheme('light');
     expect([document.documentElement.dataset.theme, bar(), readTheme()]).toEqual(['light', GROUND.light, 'light']);
+    setTheme('dark');
+    expect([document.documentElement.dataset.theme, bar(), readTheme()]).toEqual(['dark', GROUND.dark, 'dark']);
     expect(document.querySelectorAll('meta[name="theme-color"]')).toHaveLength(1);
   });
 
   it('can follow the phone', () => {
-    stubMedia('(prefers-color-scheme: light)');
+    stubMedia('(prefers-color-scheme: dark)');
     setTheme('phone');
-    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.documentElement.dataset.theme).toBe('dark');
     stubMedia();
     run();
-    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.documentElement.dataset.theme).toBe('light');
   });
 
   it('still starts when storage is blocked', () => {
     stubMedia();
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
     run();
-    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.documentElement.dataset.theme).toBe('light');
   });
 });
 

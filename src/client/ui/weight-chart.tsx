@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { sevenDayAverage } from '@/shared/bodyweight';
 import { addDays, daysBetween, formatLong, formatShort, type Day } from '@/shared/dates';
 import type { BodyWeight } from '@/shared/records';
-import { chartScale, Grid, HEIGHT, lineThrough, PLOT, SteelBar, pickingFor, WIDTH } from './chart';
+import { chartScale, Grid, HEIGHT, lineThrough, PLOT, GoalLine, pickingFor, WIDTH } from './chart';
 
 type Props = { entries: readonly BodyWeight[]; goalKg: number | null; from: Day; today: Day };
 
-/** Dots are single days, the line is the 7-day average, the steel bar is the goal. */
+/** Dots are single days, the line is the 7-day average, the dashed one is the goal. */
 export function WeightChart({ entries, goalKg, from, today }: Props) {
   const [picked, setPicked] = useState<Day | null>(null);
   const all = [...entries].sort((a, b) => a.day.localeCompare(b.day));
@@ -45,8 +45,8 @@ export function WeightChart({ entries, goalKg, from, today }: Props) {
         onPointerLeave={() => setPicked(null)}
         onBlur={() => setPicked(null)}
       >
-        <Grid scale={scale} />
-        {goalKg !== null && <SteelBar y={y(goalKg)} label={`Goal ${goalKg} kg`} />}
+        <Grid scale={scale} days={shown.map((entry) => x(entry.day))} />
+        {goalKg !== null && <GoalLine y={y(goalKg)} label={`Goal ${goalKg} kg`} />}
         {active && <path d={`M${x(active.day)} ${PLOT.top}V${PLOT.bottom}`} className="chart-cursor" />}
         {shown.map((entry) => (
           <circle key={entry.day} cx={x(entry.day)} cy={y(entry.kg)} r={3} className="chart-dot" />
@@ -54,8 +54,8 @@ export function WeightChart({ entries, goalKg, from, today }: Props) {
         {average.length > 1 && (
           <path d={lineThrough(average.map((point) => [x(point.day), y(point.kg)]))} className="chart-line" />
         )}
-        {last && <circle cx={x(last.day)} cy={y(last.kg)} r={5} className="chart-end" />}
-        {active && <circle cx={x(active.day)} cy={y(active.kg)} r={5.5} className="chart-picked" />}
+        {last && <circle cx={x(last.day)} cy={y(last.kg)} r={7} className="chart-end" />}
+        {active && <circle cx={x(active.day)} cy={y(active.kg)} r={7} className="chart-picked" />}
         <text x={x(first)} y={HEIGHT - 6} className="chart-tick">
           {formatShort(first)}
         </text>

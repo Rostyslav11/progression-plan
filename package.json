@@ -22,7 +22,7 @@
     "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^6.0.2",
+    "@fontsource-variable/host-grotesk": "^6.0.1",
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.1",
     "@vercel/functions": "^4.0.10",

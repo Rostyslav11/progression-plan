@@ -8,6 +8,7 @@ import { useToday } from '../services';
 import { useTraining } from '../training';
 import { ChevronIcon, DownIcon, EqualIcon, PlusIcon, UpIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
+import { Ring } from '../ui/ring';
 import { scrollBehavior } from '../ui/scroll';
 import { ProgressTabs } from '../ui/tabs';
 
@@ -18,7 +19,7 @@ const GROUPS: { title: string; flags: Flag[]; Icon: typeof UpIcon }[] = [
   { title: 'New', flags: ['new'], Icon: PlusIcon },
 ];
 
-/** Every exercise, by where it is heading. What goes up is above the bar. */
+/** Every exercise, by where it is heading. What goes up comes first. */
 export function ProgressScreen() {
   const today = useToday();
   const { history, exercises, weights, bands } = useTraining();
@@ -33,20 +34,20 @@ export function ProgressScreen() {
       {now.length + older.length === 0 && <p className="empty">Log an exercise twice, and you see here if it goes up</p>}
       {now.length > 0 && (
         <div role="group" aria-label="Summary" className="tally">
-          {groups.map(({ title, list, Icon }) => (
+          {groups.map(({ title, list }) => (
             <button key={title} type="button" aria-label={`${list.length} ${title}`} disabled={list.length === 0} onClick={() => document.getElementById(title)?.scrollIntoView({ behavior: scrollBehavior() })}>
-              <b>{list.length}</b>
               <span>
-                <Icon size={14} weight={3} />
                 {title}
+                <b>{list.length}</b>
               </span>
+              <Ring share={list.length / now.length} />
             </button>
           ))}
         </div>
       )}
       {groups.map(({ title, list, Icon }) => {
         return (
-          <div key={title} id={title} className="standings">
+          <div key={title} id={title} className="standings" data-group={title}>
             {list.length > 0 && (
               <section aria-label={title}>
                 <h2>{title}</h2>
@@ -54,7 +55,6 @@ export function ProgressScreen() {
                 {title === 'Steady' && isLosingWeight && <p className="note soft">Your weight is going down, so steady counts as good.</p>}
               </section>
             )}
-            {title === 'Up' && now.length > 0 && <div aria-hidden="true" className="bar" />}
           </div>
         );
       })}

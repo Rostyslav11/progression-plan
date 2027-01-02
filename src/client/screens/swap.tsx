@@ -87,11 +87,9 @@ export function SwapScreen() {
           {similar.map((item) => (
             <PickRow key={item.id} exercise={item} training={training} isPicked={picked?.id === item.id} onPick={setPicked} />
           ))}
-          <button type="button" className="row link-row add-row" onClick={() => setSearching(true)}>
+          <button type="button" className="button quiet" onClick={() => setSearching(true)}>
             <SearchIcon size={22} />
-            <span>
-              <b>Search all exercises</b>
-            </span>
+            Search all exercises
           </button>
         </div>
       )}

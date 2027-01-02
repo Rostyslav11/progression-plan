@@ -36,15 +36,19 @@ export function WeightScreen() {
       <WeightForm day={picked ?? today} onDay={(day) => setPicked(day === today ? null : day)} />
       {entries.length > 0 && (
         <section aria-labelledby="average">
-          <h2 id="average">7-day average</h2>
           <Choice label="How far back" options={RANGES} value={range} onChange={setRange} />
-          {newestFirst.some((entry) => entry.day >= from) ? (
-            <WeightChart entries={entries} goalKg={goalKg} from={from} today={today} />
-          ) : (
-            <p className="empty">Nothing logged in this period. Choose a longer one.</p>
-          )}
+          <div className="card">
+            <h2 id="average">7-day average</h2>
+            {newestFirst.some((entry) => entry.day >= from) ? (
+              <WeightChart entries={entries} goalKg={goalKg} from={from} today={today} />
+            ) : (
+              <p className="empty">Nothing logged in this period. Choose a longer one.</p>
+            )}
+          </div>
           <p className={advice.tone === 'warn' ? 'note warn' : 'note'}>{advice.text}</p>
-          <Goal goalKg={goalKg} />
+          <div className="group">
+            <Goal goalKg={goalKg} />
+          </div>
           <details className="entries">
             <summary>
               All weigh-ins ({entries.length})

@@ -20,15 +20,21 @@ const PAIN = ['None', 'Mild', 'Bad', 'Stop'] as const;
 
 const NO_PAIN: Pain = { elbows: 0, wrists: 0, shoulders: 0 };
 const ICONS: Record<Verdict, typeof UpIcon> = { record: UpIcon, up: UpIcon, same: EqualIcon, down: DownIcon, first: PlusIcon };
-const isUp = ({ verdict }: Result) => verdict === 'record' || verdict === 'up';
+
+/** The same order as under Progress. */
+const GROUPS: { title: string; verdicts: Verdict[] }[] = [
+  { title: 'Up', verdicts: ['record', 'up'] },
+  { title: 'Steady', verdicts: ['same'] },
+  { title: 'Down', verdicts: ['down'] },
+  { title: 'New', verdicts: ['first'] },
+];
 
 export function DoneScreen() {
   const day = useDay();
   const training = useTraining();
   const { session, update } = useWorkout(day, training);
   const results = summarize(session, training.exercises, training.history, training.weights);
-  const above = results.filter(isUp);
-  const below = results.filter((item) => !isUp(item));
+  const groups = GROUPS.map(({ title, verdicts }) => ({ title, list: results.filter((item) => verdicts.includes(item.verdict)) }));
   const moves = results.flatMap(({ entry, exercise }) =>
     upsOf({ training, session, entry, exercise })
       .ups.filter((up) => up.ready && !entry.light)
@@ -44,7 +50,7 @@ export function DoneScreen() {
         const Icon = ICONS[verdict];
         return (
           <li key={entry.id}>
-            <span aria-hidden="true">
+            <span aria-hidden="true" data-verdict={verdict}>
               <Icon size={18} weight={2.6} />
             </span>
             <span>
@@ -60,14 +66,24 @@ export function DoneScreen() {
 
   return (
     <main className="screen tall">
-      <ScreenHead title={session.finished ? 'How it went' : 'Workout summary'} fallback={home} />
-      <p className="soft">{formatLong(day)}{isDeload(session) && ', deload'}</p>
+      <ScreenHead
+        title={session.finished ? 'How it went' : 'Workout summary'}
+        detail={`${formatLong(day)}${isDeload(session) ? ', deload' : ''}`}
+        fallback={home}
+      />
       {results.length === 0 && <p>No sets logged yet.</p>}
       {results.length > 0 && (
-        <section aria-label="Results" className="over-under">
-          {above.length > 0 ? rows(above) : <p className="soft">Nothing above last time. That happens on most days.</p>}
-          <div aria-hidden="true" className="bar" />
-          {rows(below)}
+        <section aria-label="Results">
+          {groups[0]!.list.length === 0 && <p className="soft">Nothing above last time. That happens on most days.</p>}
+          {groups.map(
+            ({ title, list }) =>
+              list.length > 0 && (
+                <div key={title} className="result-group">
+                  <h2>{title}</h2>
+                  {rows(list)}
+                </div>
+              ),
+          )}
         </section>
       )}
       {steps.length > 0 && (
@@ -84,17 +100,18 @@ export function DoneScreen() {
           {JOINTS.map(({ key, label }) => (
             <div key={key} role="group" aria-label={label} className="pain">
               <span>{label}</span>
-              {PAIN.map((word, value) => (
-
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={pain[key] === value}
-                  onClick={() => void update((current) => ({ ...current, pain: { ...(current.pain ?? NO_PAIN), [key]: value } }))}
-                >
-                  {word}
-                </button>
-              ))}
+              <div className="choice">
+                {PAIN.map((word, value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={pain[key] === value}
+                    onClick={() => void update((current) => ({ ...current, pain: { ...(current.pain ?? NO_PAIN), [key]: value } }))}
+                  >
+                    {word}
+                  </button>
+                ))}
+              </div>
             </div>
           ))}
         </section>

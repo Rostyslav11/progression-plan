@@ -61,7 +61,7 @@ function Chosen({ training: { plan, answers }, today, answer }: Props) {
   const isOpen = suggested !== null && !answers.some((item) => lightId(item) === lightId(suggested));
   if (mine.length === 0 && !isOpen) return null;
   return (
-    <ul className="light-list" aria-label="Deload days">
+    <ul className="group" aria-label="Deload days">
       {mine.map((item) => (
         <li key={lightId(item)} className="row">
           <span>
@@ -128,7 +128,7 @@ function NewLight({ training, today, answer }: Props) {
       <h3>From</h3>
       <Choice label="From" options={starts.filter((item, index) => starts.findIndex((other) => other.value === item.value) === index)} value={from} onChange={setFrom} />
       <label className="field">
-        Or from another day
+        <span>Or from another day</span>
         <input type="date" min={today} value={from} onChange={(event) => isDay(event.target.value) && event.target.value >= today && setFrom(event.target.value)} />
       </label>
       <p className="light-effect" role="status">

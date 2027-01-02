@@ -8,7 +8,7 @@ import { goBack, useQuery } from '../router';
 import { useRecords, useServices } from '../services';
 import { useDay, useTraining, useWorkout } from '../training';
 import { Choice } from '../ui/choice';
-import { PlusIcon, SearchIcon } from '../ui/icons';
+import { CheckIcon, PlusIcon, SearchIcon } from '../ui/icons';
 import { ScreenHead } from '../ui/screen-head';
 
 const LISTS = [
@@ -61,7 +61,7 @@ export function MachinesScreen() {
         <input type="search" aria-label="Search machines" placeholder="Search Technogym machines" value={text} onChange={(event) => setText(event.target.value)} />
       </label>
       <Choice label="Which machines" options={LISTS} value={list} onChange={setList} />
-      <ul className="machines">
+      <ul className="group machines">
         {rows.map((machine) => (
           <li key={machine.id}>
             <button type="button" className="machine-name" aria-pressed={machine.id === pickedId} onClick={() => setPickedId(machine.id)}>
@@ -76,21 +76,20 @@ export function MachinesScreen() {
                 aria-label={`At my gym: ${[machine.line, machine.name].filter(Boolean).join(' ')}`}
                 onClick={() => void save({ ...machine, mine: !machine.mine })}
               >
+                {machine.mine ? <CheckIcon size={18} weight={2.6} /> : <PlusIcon size={18} />}
                 {machine.mine ? 'At my gym' : 'Add'}
               </button>
             ) : (
-              machine.id === entry?.machine && <span className="soft">In use</span>
+              machine.id === entry?.machine && <span className="badge">In use</span>
             )}
           </li>
         ))}
       </ul>
       {rows.length === 0 && <p>{list === 'mine' && !name ? 'Nothing here yet. Look under All machines.' : 'No machine with that name.'}</p>}
       {name.length > 1 && (
-        <button type="button" className="row link-row add-row" onClick={() => void add()}>
+        <button type="button" className="button quiet" onClick={() => void add()}>
           <PlusIcon size={22} />
-          <span>
-            <b>Add “{name}”</b>
-          </span>
+          Add “{name}”
         </button>
       )}
       {picked && (

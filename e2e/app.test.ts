@@ -32,6 +32,16 @@ async function withGoogle(page: Page, email: string) {
   await page.getByRole('button', { name: 'Continue with Google' }).click();
   await page.getByRole('link', { name: email }).click();
 }
+/** Anything that sticks out lets the page slide sideways, and pushes the navigation off the screen. */
+async function fitsThePhone(page: Page) {
+  const { wide, high } = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, high: innerHeight }));
+  expect(wide).toBe(0);
+  const tabs = page.getByRole('navigation', { name: 'Main' });
+  if (await tabs.isVisible()) {
+    const box = (await tabs.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(high);
+  }
+}
 const synced = (page: Page) => page.getByText('Everything is saved.');
 
 test('sign in, log offline, open offline, sync, and start fresh after signing out', async ({ context, page }) => {
@@ -42,8 +52,10 @@ test('sign in, log offline, open offline, sync, and start fresh after signing ou
     await withGoogle(page, 'owner@example.com');
     await expect(page.getByRole('link', { name: 'Weigh in' })).toBeVisible();
     await page.evaluate(() => navigator.serviceWorker.ready);
+    await fitsThePhone(page);
     await page.getByRole('link', { name: 'More' }).click();
     await expect(page.getByText('owner@example.com')).toBeVisible();
+    await fitsThePhone(page);
     await page.getByRole('button', { name: 'Set up Face ID' }).click();
     await expect(page.getByRole('button', { name: 'Set up Face ID' })).toHaveCount(0);
     await page.getByRole('link', { name: 'Today' }).click();
@@ -87,10 +99,12 @@ test('sign in, log offline, open offline, sync, and start fresh after signing ou
     await button('Load it').click();
     await page.getByRole('link', { name: 'See today' }).click();
     await page.getByRole('link', { name: /Planche hold/ }).click();
+    await fitsThePhone(page);
     for (const set of [1, 2, 3]) await save(`Save set ${set}`);
     await next('Front lever raises');
     await save('Save set 1');
     await next('Bench press');
+    await fitsThePhone(page);
     await button('One rep more').click();
     await save('Save set 1');
     // The app is closed in the middle, as when the phone runs out of battery.
@@ -145,6 +159,8 @@ test('sign in, log offline, open offline, sync, and start fresh after signing ou
   await test.step('the plan can be changed for the weeks to come', async () => {
     const button = (name: string) => page.getByRole('button', { name, exact: true });
     await page.goto('/plan');
+    await page.getByRole('link', { name: /^Sunday/ }).waitFor();
+    await fitsThePhone(page);
     await page.getByRole('link', { name: /^Sunday/ }).click();
     await page.getByRole('link', { name: 'Add an exercise' }).click();
     await page.getByRole('button', { name: /^Pull-ups/ }).click();

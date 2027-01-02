@@ -1,5 +1,5 @@
 import { daysBetween, formatShortWithYear, type Day } from '@/shared/dates';
-import { chartScale, Grid, HEIGHT, lineThrough, PLOT, SteelBar, pickingFor, WIDTH } from './chart';
+import { chartScale, Grid, HEIGHT, lineThrough, PLOT, GoalLine, pickingFor, WIDTH } from './chart';
 
 export type TrendPoint = { day: Day; value: number };
 
@@ -15,7 +15,7 @@ type Props = {
   summary: string;
 };
 
-/** The best set of each day, under the record as the bar to get over. */
+/** The best set of each day, under a line for the record. */
 export function TrendChart({ points, record, marks, picked, onPick, today, summary }: Props) {
   const scale = chartScale([...points.map((point) => point.value), record.value]);
   const { y } = scale;
@@ -27,7 +27,7 @@ export function TrendChart({ points, record, marks, picked, onPick, today, summa
   // One day alone stands at the end, where the next ones will follow it.
   const x = (day: Day) => (first === last ? right : left + (daysBetween(first, day) / span) * (right - left));
   const picking = pickingFor(points.map(({ day }) => ({ day, x: x(day) })), picked, onPick);
-  // The name of the bar goes where the newest point is not in its way.
+  // The name of the line goes where the newest point is not in its way.
   const isLastHigh = PLOT.bottom - y(points.at(-1)!.value) > (PLOT.bottom - y(record.value)) * 0.8;
   const active = points.find((point) => point.day === picked);
   const shownMarks = marks.filter((mark) => mark.day > first && mark.day <= last);
@@ -35,7 +35,7 @@ export function TrendChart({ points, record, marks, picked, onPick, today, summa
   return (
     <figure className="chart">
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={summary} {...picking}>
-        <Grid scale={scale} />
+        <Grid scale={scale} days={points.map((point) => x(point.day))} />
         {shownMarks.map(({ day, text }) => (
           <g key={day + text}>
             <path d={`M${x(day)} ${PLOT.top}V${PLOT.bottom}`} className="chart-mark" />
@@ -45,10 +45,10 @@ export function TrendChart({ points, record, marks, picked, onPick, today, summa
           </g>
         ))}
         {active && <path d={`M${x(active.day)} ${PLOT.top}V${PLOT.bottom}`} className="chart-cursor" />}
-        <SteelBar y={y(record.value)} label={record.label} atLeft={isLastHigh} />
+        <GoalLine y={y(record.value)} label={record.label} atLeft={isLastHigh} />
         <path d={lineThrough(points.map((point) => [x(point.day), y(point.value)]))} className="chart-line" />
-        {points.length <= 40 && points.map((point) => <circle key={point.day} cx={x(point.day)} cy={y(point.value)} r={3.5} className="chart-end" />)}
-        {active && <circle cx={x(active.day)} cy={y(active.value)} r={6} className="chart-picked" />}
+        {points.length <= 40 && points.map((point) => <circle key={point.day} cx={x(point.day)} cy={y(point.value)} r={points.length > 16 ? 3.5 : 5} className="chart-point" />)}
+        {active && <circle cx={x(active.day)} cy={y(active.value)} r={8} className="chart-picked" />}
         {first !== last && (
           <text x={PLOT.left} y={HEIGHT - 6} className="chart-tick">
             {formatShortWithYear(first, today)}

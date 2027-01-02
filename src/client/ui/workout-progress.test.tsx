@@ -12,12 +12,17 @@ const session = (...entries: Entry[]): Session => ({ id: '2030-01-01', day: '203
 
 afterEach(cleanup);
 
-it('says how many exercises are done', () => {
-  render(<WorkoutProgress session={session(done, open, open)} />);
-  expect(screen.getByText('1 of 3 done')).toBeTruthy();
+it('says how many exercises and sets are done, and leads to the next one', () => {
+  render(<WorkoutProgress session={session(done, open, { ...open, goal: { ...goal, sets: 3 } })} next="/log?entry=a" />);
+  expect(screen.getByText('1 of 3 exercises done')).toBeTruthy();
+  expect(screen.getByText('/5 sets').textContent).toBe('1/5 sets');
+  expect(screen.getByRole('link', { name: 'Go on with the workout' }).getAttribute('href')).toBe('/log?entry=a');
 });
 
 it('does not hold a skipped exercise against the workout', () => {
-  render(<WorkoutProgress session={session(done, skipped, open)} />);
-  expect(screen.getByText('1 of 2 done, 1 skipped')).toBeTruthy();
+  render(<WorkoutProgress session={session(done, skipped)} next={null} />);
+  expect(screen.getByText('1 of 1 exercises done')).toBeTruthy();
+  expect(screen.getByText('1 skipped')).toBeTruthy();
+  expect(screen.getByText('/1 sets').textContent).toBe('1/1 sets');
+  expect(screen.queryByRole('link')).toBeNull();
 });

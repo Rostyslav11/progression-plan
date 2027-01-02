@@ -45,17 +45,17 @@ describe('logging a lift', () => {
     expect(screen.getByRole('timer').textContent).toMatch(/Rest (2:00|1:59)/);
   });
 
-  it('says when the number clears the bar', async () => {
+  it('says when the number reaches the target', async () => {
     await open('bench-press');
     const note = within(screen.getByRole('main')).getByRole('status');
-    expect(note.textContent).toContain('8 clears the bar');
+    expect(note.textContent).toContain('Target 8');
     await tap('One rep more');
     expect(note.textContent).toContain('New record');
     expect(note.textContent).toContain('Was 40 kg × 8');
     await tap('2.5 kg less');
     await tap('2.5 kg less');
     for (let reps = 6; reps < 8; reps += 1) await tap('One rep more');
-    expect(note.textContent).toContain('Over the bar');
+    expect(note.textContent).toContain('Target reached');
   });
 
   it('keeps a rep that got part of the way', async () => {
@@ -235,7 +235,7 @@ describe('below the sets', () => {
 
   it('says which muscles it is for', async () => {
     await open('planche-hold');
-    expect(screen.getByRole('heading', { name: 'Planche hold' }).nextSibling?.textContent).toBe('1 of 4 · Front delts');
+    expect(screen.getByRole('heading', { name: 'Planche hold' }).nextSibling?.textContent).toBe('1 of 4, front delts');
     expect(screen.getByRole('region', { name: 'Muscles' })).toBeTruthy();
   });
 

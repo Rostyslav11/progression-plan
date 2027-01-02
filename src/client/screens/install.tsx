@@ -25,10 +25,10 @@ export function InstallScreen() {
         It opens full screen and keeps working without signal. iPhone has no install button for web apps, so it takes four
         taps in Safari.
       </p>
-      <ol className="steps">
+      <ol className="group">
         {STEPS.map((step, index) => (
-          <li key={step.title}>
-            <span className="step-icon">{step.icon}</span>
+          <li key={step.title} className="row">
+            {step.icon}
             <span>
               <b>
                 {index + 1}. {step.title}

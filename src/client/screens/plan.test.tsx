@@ -35,7 +35,7 @@ beforeEach(() => vi.stubGlobal('scrollTo', vi.fn()));
 describe('the week', () => {
   it('lists the seven days and the sets each muscle gets', async () => {
     await open();
-    const days = screen.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]);
+    const days = screen.getAllByRole('link').map((link) => [link.querySelector('span')?.textContent, link.getAttribute('href')]);
     expect(days).toHaveLength(7);
     expect(days[0]).toEqual(['MondayPush4 exercises, 9 sets', '/plan?weekday=1']);
     expect(days[1]).toEqual(['TuesdayRest', '/plan?weekday=2']);

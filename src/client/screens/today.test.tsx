@@ -30,7 +30,7 @@ describe('today', () => {
     expect(next.textContent).toContain('2 × 6 s tuck');
     expect(next.textContent).toContain('then 1 × 6 s with a band');
     expect(next.textContent).toContain('Start');
-    expect(link(/Bench press/).textContent).toBe('Bench pressLast time 8 and 8 at 40 kg42.5 kg2 × 5–8');
+    expect(link(/Bench press/).textContent).toBe('Bench press42.5 kg, 2 × 5–8Last time 8 and 8 at 40 kg');
     expect(link(/Leg press/).textContent).toContain('Last time 9 repsLeg Press');
     expect(screen.queryByRole('link', { name: 'Finish workout' })).toBeNull();
   });
@@ -94,8 +94,8 @@ describe('other days', () => {
     await userEvent.click(within(screen.getByRole('group', { name: 'Week' })).getByRole('link', { name: new RegExp(formatLong(other)) }));
     expect(here()).toBe(`/?day=${other}`);
     fireEvent.change(screen.getByLabelText('Go to a day'), { target: { value: oldDay.day } });
-    expect(screen.getByRole('heading', { name: 'Monday' })).toBeTruthy();
-    expect(screen.getByText('3 March 2025, date is a guess')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Push' })).toBeTruthy();
+    expect(screen.getByText('Monday 3 March 2025, date is a guess')).toBeTruthy();
     expect(link(/Dumbbell press/).textContent).toContain('Not certain, tap to check');
     await userEvent.click(link('Today'));
     expect(here()).toBe('/');
@@ -276,7 +276,7 @@ describe('light days', () => {
     await renderTrained(<TodayScreen />, '/', (store) => store.save('light', 'light', { from: today, days: 1, areas: ['upper', 'legs'], answer: 'light' }));
     expect(screen.getByText(/^Deload for legs and upper body/)).toBeTruthy();
     // Without it, the last workout would ask for 42.5 kg and two sets.
-    expect(link(/Bench press/).textContent).toContain('40 kg1 × 5–8');
+    expect(link(/Bench press/).textContent).toContain('40 kg, 1 × 5–8');
     expect(link(/Planche hold/).textContent).toContain('2 × 6 s tuck');
   });
 
@@ -355,11 +355,11 @@ describe('a deload day', () => {
     const { store } = await renderTrained(<TodayScreen />);
     await userEvent.click(button('Deload day'));
     expect(await screen.findByText('Fewer sets. Go lighter if you like')).toBeTruthy();
-    expect(link(/Bench press/).textContent).toContain('40 kg1 × 5–8');
+    expect(link(/Bench press/).textContent).toContain('40 kg, 1 × 5–8');
     expect(link(/, today, deload$/)).toBeTruthy();
     expect(button('Deload day').getAttribute('aria-pressed')).toBe('true');
     await userEvent.click(button('Deload day'));
-    await waitFor(() => expect(link(/Bench press/).textContent).toContain('42.5 kg2 × 5–8'));
+    await waitFor(() => expect(link(/Bench press/).textContent).toContain('42.5 kg, 2 × 5–8'));
     expect(store.list('light')).toEqual([]);
   });
 

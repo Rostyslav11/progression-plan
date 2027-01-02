@@ -39,7 +39,7 @@ export function Tabs({ current }: { current: AppPath }) {
     <nav aria-label="Main" className="tabs">
       {TABS.map(({ to, label, Icon, weight }) => (
         <ScreenLink key={to} to={to} className="tab" aria-current={to === tabOf(current) ? 'page' : undefined}>
-          <Icon weight={weight[to === tabOf(current) ? 1 : 0]} />
+          <Icon size={22} weight={weight[to === tabOf(current) ? 1 : 0]} />
           {label}
         </ScreenLink>
       ))}

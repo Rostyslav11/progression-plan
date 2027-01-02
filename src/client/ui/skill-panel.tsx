@@ -13,20 +13,19 @@ type Props = {
   onBand: (band: string | undefined) => void;
 };
 
-/** The figure at the chosen level, with the levels and bands to choose from. */
+/** The chosen level as a card, with the levels and bands to choose from. */
 export function SkillPanel({ skill, level, band, bands, onLevel, onBand }: Props) {
   const used = bands.find((item) => item.id === band);
   return (
     <>
-      <div className="stage" data-skill={skill}>
-        <div aria-hidden="true" className="bar" />
-        <Figure skill={skill} level={level} bandColor={used?.color} />
+      <div className="level-card" data-skill={skill}>
         <p>
           <b>{LEVELS[level]}</b>
           <span>
             Level {LEVEL_ORDER.indexOf(level) + 1} of {LEVEL_ORDER.length}
           </span>
         </p>
+        <Figure skill={skill} level={level} bandColor={used?.color} />
       </div>
       <div role="group" aria-label="Level" className="levels" data-skill={skill}>
         {LEVEL_ORDER.map((item) => (
@@ -45,7 +44,7 @@ export function SkillPanel({ skill, level, band, bands, onLevel, onBand }: Props
             {item.name}
           </button>
         ))}
-        <ScreenLink to="/bands" className="icon-button" aria-label="Your bands">
+        <ScreenLink to="/bands" className="round small" aria-label="Your bands">
           <PlusIcon size={22} />
         </ScreenLink>
       </div>

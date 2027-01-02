@@ -12,19 +12,20 @@ import { navigate, useQuery } from '../router';
 import { useToday } from '../services';
 import { settingOf, useDay, useTraining, useWorkout, type Training, type Workout } from '../training';
 import { Choice } from '../ui/choice';
-import { Counter, TwoCounters } from '../ui/counter';
+import { Dial, oneLess, oneMore } from '../ui/dial';
 import { asPast, Facts } from '../ui/facts';
 import { ExerciseFigure } from '../ui/exercise-figure';
-import { ChevronIcon, MinusIcon, PlusIcon, SwapIcon } from '../ui/icons';
+import { CheckIcon, ChevronIcon, DownIcon, DumbbellIcon, MinusIcon, PlusIcon, SkipIcon, SwapIcon, TimerIcon } from '../ui/icons';
 import { ScreenLink } from '../ui/link';
 import { TargetMuscles, targetText } from '../ui/muscle-map';
 import { NumberBox } from '../ui/number-box';
+import { PartialRep } from '../ui/partial-rep';
 import { hasProgression, Progression } from '../ui/progression';
 import { RemoveButton } from '../ui/remove-button';
-import { RepBar } from '../ui/rep-bar';
 import { ScreenHead } from '../ui/screen-head';
 import { scrollBehavior } from '../ui/scroll';
 import { SkillPanel } from '../ui/skill-panel';
+import { Stepper } from '../ui/stepper';
 
 const NO_SPACE = 'This phone could not store it. Check that it has free space, then try again.';
 /** A second tap within this time is the same tap, not another set. */
@@ -136,22 +137,25 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
     <main className="screen log">
       <ScreenHead
         title={exercise.name}
-        detail={[`${session.entries.indexOf(entry) + 1} of ${session.entries.length}`, targetText(exercise)].filter(Boolean).join(' · ')}
+        detail={[`${session.entries.indexOf(entry) + 1} of ${session.entries.length}`, targetText(exercise).toLowerCase()].filter(Boolean).join(', ')}
         fallback={routeTo('/', { day: session.day })}
-        // A skill with levels has its own big figure further down.
-        figure={!exercise.levels && <ExerciseFigure exercise={exercise} rounds={3} />}
       >
-        <ScreenLink to={routeTo('/swap', { day: session.day, entry: entry.id })} className="icon-button" aria-label="Swap or skip">
+        <ScreenLink to={routeTo('/swap', { day: session.day, entry: entry.id })} className="round small" aria-label="Swap or skip">
           <SwapIcon />
         </ScreenLink>
       </ScreenHead>
       <Facts setting={setting} set={set} goalLine={goalText(goal, exercise)} top={goal.to} />
 
-      <div className="set-card">
+      <div className={finished ? 'card done-card' : 'set-card'}>
         {skipped ? (
           <b>Skipped</b>
         ) : finished ? (
-          <b>{verdictOf(settingOf(training, session, entry, exercise))}</b>
+          <>
+            <span aria-hidden="true" className="done-mark">
+              <CheckIcon size={24} weight={2.8} />
+            </span>
+            <b>{verdictOf(settingOf(training, session, entry, exercise))}</b>
+          </>
         ) : rest > 0 && editing === null && timer.state === 'idle' ? (
           <>
             <span role="timer">
@@ -174,6 +178,7 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
             </span>
             {exercise.measure !== 'weight' && editing === null && hasProgression({ training, session, entry, exercise }) && (
               <button type="button" className="text-button" onClick={() => document.getElementById('progression')?.scrollIntoView({ behavior: scrollBehavior() })}>
+                <DownIcon size={18} />
                 Progression
               </button>
             )}
@@ -193,8 +198,12 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
 
       {!finished && !skipped && (
         <div className="log-body">
-          <SetForm setting={setting} set={set} change={change} setDraft={setDraft} goal={goal.to} timer={timer} />
-          {exercise.measure === 'weight' && <LoadRows {...{ training, entry, exercise, set, change }} day={session.day} />}
+          <SetForm {...{ setting, set, change, setDraft, timer }} goal={goal.to} sets={{ done, planned: goal.sets }} />
+          <div className="load-cards">
+            {countsParts(exercise) && <PartialRep reps={set.reps ?? 0} onReps={(reps) => change({ reps })} />}
+            {exercise.measure === 'weight' && <WeightCard {...{ exercise, set, change }} />}
+          </div>
+          {exercise.measure === 'weight' && <MachineRow {...{ training, entry, exercise }} day={session.day} />}
         </div>
       )}
 
@@ -251,11 +260,13 @@ function LogExercise({ workout, training, entry, exercise }: Props) {
           <div className="log-buttons">
             {entryState(entry) === 'open' && editing === null && timer.state === 'idle' && (
               <button type="button" className="button quiet" aria-label={session.day === today ? 'Skip today' : 'Skip this exercise'} onClick={() => void skip()}>
+                {exercise.measure !== 'hold' && <SkipIcon size={20} />}
                 {exercise.measure === 'hold' || session.day !== today ? 'Skip' : 'Skip today'}
               </button>
             )}
             {exercise.measure === 'hold' && (
               <button type="button" className="button quiet" onClick={timer.state === 'idle' ? timer.start : timer.stop}>
+                {timer.state === 'idle' && <TimerIcon size={20} />}
                 {timer.state === 'idle' ? 'Time it' : timer.state === 'ready' ? `Ready in ${timer.lead}` : 'Stop'}
               </button>
             )}
@@ -291,32 +302,69 @@ function verdictOf(setting: Setting): string {
   return kg === undefined ? text : `${text}. ${up ? 'Next time' : 'Stay at'} ${formatNumber(kg)} kg`;
 }
 
+/** Whether the last rep can be half a one: lifts and plain reps, not holds or skills with levels. */
+const countsParts = ({ bent, levels, measure }: Exercise) => !bent && !levels && measure !== 'hold';
+
 type FormProps = {
   setting: Setting;
   set: LoggedSet;
   change: (part: Partial<LoggedSet>) => void;
   setDraft: (set: LoggedSet) => void;
   goal: number;
+  sets: { done: number; planned: number };
   timer: ReturnType<typeof useHoldTimer>;
 };
 
-function SetForm({ setting, set, change, setDraft, goal, timer }: FormProps) {
+function SetForm({ setting, set, change, setDraft, goal, sets, timer }: FormProps) {
   const { exercise, bands } = setting;
+  const reps = set.reps ?? 0;
 
+  // The straight ones first, then on with bent knees.
   if (exercise.bent) {
     return (
       <>
-        <TwoCounters straight={set.reps ?? 0} bent={set.bent ?? 0} onChange={change} />
+        <Dial
+          label="Straight legs"
+          unit="straight"
+          value={reps}
+          {...{ goal, sets }}
+          lessLabel="Straight legs: one less"
+          moreLabel="Straight legs: one more"
+          onLess={() => change({ reps: oneLess(reps) })}
+          onMore={() => change({ reps: oneMore(reps) })}
+          onChange={(next) => change({ reps: next })}
+          title={goal > 0 ? `Target ${formatNumber(goal)}` : 'Your best try'}
+          figure={<ExerciseFigure exercise={exercise} rounds={3} />}
+        />
+        <Stepper label="Knees bent" least={0} most={100} isExact value={set.bent ?? 0} onChange={(bent) => change({ bent })} />
         <p className="hint">Out of strength? Bend your knees and keep going.</p>
       </>
     );
   }
-  if (!exercise.levels && exercise.measure !== 'hold') {
-    const { title, detail } = barNote(setting, set, goal);
-    return <RepBar reps={set.reps ?? 0} onReps={(reps) => change({ reps })} goal={goal} title={title} detail={detail} />;
+  if (countsParts(exercise)) {
+    return (
+      <Dial
+        label="Reps"
+        unit="reps"
+        value={reps}
+        {...{ goal, sets }}
+        lessLabel="One rep less"
+        moreLabel="One rep more"
+        onLess={() => change({ reps: oneLess(reps) })}
+        onMore={() => change({ reps: oneMore(reps) })}
+        onChange={(next) => change({ reps: next })}
+        {...repNote(setting, set, goal)}
+        figure={<ExerciseFigure exercise={exercise} rounds={3} />}
+      />
+    );
   }
 
   const isHold = exercise.measure === 'hold';
+  const label = isHold ? 'Seconds' : 'Reps';
+  const setAmount = (amount: number) => {
+    timer.stop();
+    change(isHold ? { seconds: amount } : { reps: amount });
+  };
   const value = (isHold ? set.seconds : set.reps) ?? 0;
   const hint =
     timer.state === 'ready' ? 'Get into position' : timer.state === 'running' ? (goal > 0 && value >= goal ? 'Target reached' : 'Hold') : goal > 0 ? `Target ${formatNumber(goal)}` : 'Your best try';
@@ -333,22 +381,26 @@ function SetForm({ setting, set, change, setDraft, goal, timer }: FormProps) {
         />
       )}
       {exercise.eachSide && <Choice label="Side" options={SIDES} value={set.side ?? 'left'} onChange={(side) => change({ side })} />}
-      <Counter
-        label={isHold ? 'Seconds' : 'Reps'}
+      <Dial
+        label={label}
         unit={isHold ? 's' : 'reps'}
         value={value}
-        onChange={(amount) => {
-          timer.stop();
-          change(isHold ? { seconds: amount } : { reps: amount });
-        }}
-        hint={hint}
+        {...{ goal, sets }}
+        lessLabel={`${label}: one less`}
+        moreLabel={`${label}: one more`}
+        onLess={() => setAmount(oneLess(value))}
+        onMore={() => setAmount(oneMore(value))}
+        onChange={setAmount}
+        title={hint}
+        // A skill with levels shows its figure on the card above.
+        figure={!exercise.levels && <ExerciseFigure exercise={exercise} rounds={3} />}
       />
     </>
   );
 }
 
 /** What the number on screen would mean, before it is saved. */
-function barNote(setting: Setting, set: LoggedSet, goal: number): { title: string; detail: string } {
+function repNote(setting: Setting, set: LoggedSet, goal: number): { title: string; detail: string } {
   const { exercise, past, weights, day } = setting;
   const like = likeOf(setting, set);
   const all = [asPast(setting), ...past];
@@ -357,43 +409,50 @@ function barNote(setting: Setting, set: LoggedSet, goal: number): { title: strin
   const isOver = (set.reps ?? 0) >= goal;
   if (record && scoreOf(set, exercise, bodyKgOn(day, weights)) > record.score) return { title: 'New record', detail: `Was ${best}` };
   if (isOver && best && exercise.measure === 'weight' && isBestAtWeight(all, exercise, like, set)) {
-    return { title: 'Over the bar', detail: `Most reps yet at ${formatNumber(set.kg ?? 0)} kg` };
+    return { title: 'Target reached', detail: `Most reps yet at ${formatNumber(set.kg ?? 0)} kg` };
   }
-  if (isOver) return { title: 'Over the bar', detail: `Target was ${formatNumber(goal)}` };
-  return { title: `${formatNumber(goal)} clears the bar`, detail: best ? `Record ${best}` : 'No record yet' };
+  if (isOver) return { title: 'Target reached', detail: `Target was ${formatNumber(goal)}` };
+  return { title: `Target ${formatNumber(goal)}`, detail: best ? `Record ${best}` : 'No record yet' };
 }
 
-type LoadProps = Pick<Props, 'training' | 'entry' | 'exercise'> & { set: LoggedSet; change: FormProps['change']; day: string };
+type WeightProps = Pick<Props, 'exercise'> & { set: LoggedSet; change: FormProps['change'] };
 
-function LoadRows({ training, entry, exercise, set, change, day }: LoadProps) {
-  const machine = training.machines.find((item) => item.id === entry.machine);
+/** The weight, to nudge by one step of the machine or to type. */
+function WeightCard({ exercise, set, change }: WeightProps) {
   const step = stepOf(exercise);
   const kg = set.kg ?? 0;
-  const label = exercise.bodyweight ? 'Weight added' : exercise.eachSide ? 'Weight, each side' : 'Weight';
   return (
-    <div className="load-rows">
-      {(exercise.sameGymOnly || entry.machine) && (
-        <ScreenLink to={routeTo('/machines', { day, entry: entry.id })} className="row link-row">
-          <span>
-            <b>{machine?.name ?? 'Pick a machine'}</b>
-            <small>{machine ? [machine.line, machine.setup].filter(Boolean).join(', ') : 'Each one has its own record'}</small>
-          </span>
-          {machine && 'Change'}
-          <ChevronIcon size={18} />
-        </ScreenLink>
-      )}
-      <div className="row">
-        <span>{label}</span>
+    <div className="card weight-card">
+      <span>{exercise.bodyweight ? 'Weight added' : exercise.eachSide ? 'Weight, each side' : 'Weight'}</span>
+      <span className="load-number">
+        <NumberBox label="Weight in kilograms" value={set.kg} onChange={(next) => change({ kg: next })} /> kg
+      </span>
+      <span>
         <button type="button" className="step-button" aria-label={`${formatNumber(step)} kg less`} onClick={() => change({ kg: Math.max(0, kg - step) })}>
           <MinusIcon size={22} weight={2.6} />
         </button>
-        <span className="load-number">
-          <NumberBox label="Weight in kilograms" value={set.kg} onChange={(next) => change({ kg: next })} /> kg
-        </span>
         <button type="button" className="step-button" aria-label={`${formatNumber(step)} kg more`} onClick={() => change({ kg: kg + step })}>
           <PlusIcon size={22} weight={2.6} />
         </button>
-      </div>
+      </span>
+    </div>
+  );
+}
+
+function MachineRow({ training, entry, exercise, day }: Pick<Props, 'training' | 'entry' | 'exercise'> & { day: string }) {
+  if (!exercise.sameGymOnly && !entry.machine) return null;
+  const machine = training.machines.find((item) => item.id === entry.machine);
+  return (
+    <div className="group">
+      <ScreenLink to={routeTo('/machines', { day, entry: entry.id })} className="row link-row">
+        <DumbbellIcon />
+        <span>
+          <b>{machine?.name ?? 'Pick a machine'}</b>
+          <small>{machine ? [machine.line, machine.setup].filter(Boolean).join(', ') : 'Each one has its own record'}</small>
+        </span>
+        {machine && <b>Change</b>}
+        <ChevronIcon size={20} />
+      </ScreenLink>
     </div>
   );
 }

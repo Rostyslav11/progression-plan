@@ -79,7 +79,7 @@ export function MusclesScreen() {
                 </span>
               )}
             </p>
-            <ul className="muscles" data-planned={Boolean(planned)}>
+            <ul className="card muscles" data-planned={Boolean(planned)}>
               {rows.map((row) => {
                 const { muscle, lifts, skills } = row;
                 const goal = goalOf(muscle);

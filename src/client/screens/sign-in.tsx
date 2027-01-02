@@ -1,6 +1,7 @@
 import { APP_DESCRIPTION, APP_NAME } from '@/shared/app';
 import type { Status } from '../api';
 import { useInstalled } from '../install';
+import { Figure } from '../ui/figure';
 import { ScreenLink } from '../ui/link';
 import { SignInWays } from '../ui/sign-in-ways';
 
@@ -50,13 +51,12 @@ export function SignInScreen({ status, onSignedIn, onRetry }: Props) {
 
   return (
     <main className="screen tall sign-in">
-      <div className="home-icon">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed icon, needed offline */}
-        <img src="/icons/icon-192.png" alt="" width={84} height={84} />
-      </div>
       <div>
         <h1>{APP_NAME}</h1>
         <p className="soft">{APP_DESCRIPTION}</p>
+      </div>
+      <div className="poster" aria-hidden="true">
+        <Figure skill="planche" level="full" />
       </div>
       {content}
       {!installed && (

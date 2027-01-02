@@ -6,6 +6,7 @@ import { goalText } from '@/shared/words';
 import { planWeek, weekdayOf } from '@/shared/workout';
 import { useServices, useToday } from '../services';
 import { settingOf, type Training } from '../training';
+import { UpIcon } from './icons';
 
 type Props = { training: Training; session: Session; entry: Entry; exercise: Exercise };
 
@@ -77,8 +78,11 @@ export function PlanWeeks({ weeks, exercise, shown, now }: WeeksProps) {
 export function MoveUps({ ups }: { ups: readonly MoveUp[] }) {
   return ups.map((up) => (
     <p key={up.when} className="move-up" data-ready={up.ready}>
-      <small>{up.ready ? 'You did it. Time for' : `When ${up.when}`}</small>
-      <b>{up.next}</b>
+      <UpIcon size={18} weight={2.4} />
+      <span>
+        <small>{up.ready ? 'You did it. Time for' : `When ${up.when}`}</small>
+        <b>{up.next}</b>
+      </span>
     </p>
   ));
 }
